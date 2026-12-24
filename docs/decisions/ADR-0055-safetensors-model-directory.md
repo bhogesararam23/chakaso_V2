@@ -13,11 +13,11 @@ torch, and a hardware toolchain has no unpickler.
 
 ## Decision
 
-A v2 model is a **directory**:
+A v2 model is a directory:
 
 | file | content |
 | --- | --- |
-| `model.safetensors` | every tensor, float32 little-endian, under its **PyTorch state-dict name** (`blocks.0.attention.query.weight`, …); `__metadata__` holds `format = chakaso-v2/decoder-safetensors/1`, `config` (the decoder configuration JSON), `tokenizer_fingerprint`, `step`, `parameter_count` and `weights_sha256` over the tensor bytes in state-dict order |
+| `model.safetensors` | every tensor, float32 little-endian, under its PyTorch state-dict name (`blocks.0.attention.query.weight`, …); `__metadata__` holds `format = chakaso-v2/decoder-safetensors/1`, `config` (the decoder configuration JSON), `tokenizer_fingerprint`, `step`, `parameter_count` and `weights_sha256` over the tensor bytes in state-dict order |
 | `vocabulary.json` | the tokenizer in v1's `chakaso-subword-vocabulary/1` format, checksum-verified on load and checked against the fingerprint |
 | `optimizer.safetensors` | optional: AdamW moments as `m.<name>` / `v.<name>` and the step, for resuming |
 
@@ -27,12 +27,12 @@ vocabulary whose fingerprint is not the one the weights were trained with.
 
 ## Why
 
-* **Same names as v1** means conversion is a copy (`scripts/convert_v1_checkpoint.py`, which verifies the v1
+* Same names as v1 means conversion is a copy (`scripts/convert_v1_checkpoint.py`, which verifies the v1
   artifact with v1's own loader first) and a v2 model loads into v1's `ChakasoDecoder` with `load_state_dict`.
-* **safetensors** is a length-prefixed JSON header and raw bytes: readable from C, Rust, Python
+* safetensors is a length-prefixed JSON header and raw bytes: readable from C, Rust, Python
   (`chakaso.native.read_safetensors` needs only the standard library) or a hardware loader; it cannot run code;
   and tensors can be memory-mapped straight into a device buffer.
-* **A directory, not one file**, keeps the tokenizer readable and diffable, as ADR-0044 already wants for
+* A directory, not one file, keeps the tokenizer readable and diffable, as ADR-0044 already wants for
   vocabularies a record cites.
 
 ## Consequences

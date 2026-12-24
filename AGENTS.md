@@ -34,7 +34,8 @@ records how the repository got that way and what the realignment changes.
 
 This repository is Chakaso **v2**: v1's tree unchanged, plus a native core in `native/` (C++ kernels behind
 `include/chakaso_kernels.h`, Rust crates for the tokenizer, model, cache, trainer, CLI and Python bindings). Read
-[`docs/v2/PORTING.md`](docs/v2/PORTING.md) first, then ADR-0054 to ADR-0057. Rules that apply to it:
+[`docs/v2/ARCHITECTURE.md`](docs/v2/ARCHITECTURE.md) and [`docs/v2/PORTING.md`](docs/v2/PORTING.md) first, then ADR-0054
+to ADR-0058. The v1 README is kept word for word as [`README-v1.md`](README-v1.md). Rules that apply to it:
 
 * **Parity with v1 is the correctness bar.** A change to a kernel, the model, the sampler or the tokenizer is not
   done until `cargo test --release` and `python scripts/native_parity.py` both pass. Parity is checked against

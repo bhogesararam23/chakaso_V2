@@ -6,11 +6,11 @@
 
 ## Decision
 
-**Ported to the native core** — the parts whose cost is computation: tokenizer fitting and encoding; the
+Ported to the native core — the parts whose cost is computation: tokenizer fitting and encoding; the
 decoder's forward and backward; AdamW and the schedules; packing; the training loop; the key/value cache;
 cached generation; sampling; scoring; checkpoint I/O.
 
-**Kept in Python** — the parts whose value is provenance, research method or integration, where an interpreter and
+Kept in Python — the parts whose value is provenance, research method or integration, where an interpreter and
 a garbage collector cost nothing that matters:
 
 * corpus manifests, licence records, snapshot recovery from Git history, drift refusal, corpus acquisition
@@ -21,7 +21,7 @@ a garbage collector cost nothing that matters:
   the CLI (`chakaso.runtime`, `retrieval`, `evidence`, …, `serve`, `cli`);
 * the v1 PyTorch model path itself, which remains the reference every native number is checked against.
 
-**The seam** is `chakaso.native` (standard library only): v2 model-directory I/O, and `bindings()`, which returns
+The seam is `chakaso.native` (standard library only): v2 model-directory I/O, and `bindings()`, which returns
 the compiled `chakaso_native` extension (`Tokenizer`, `Model`) or raises `NativeUnavailableError` — never a silent
 fallback. Every compute call in the extension releases the GIL.
 

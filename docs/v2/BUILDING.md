@@ -1,25 +1,36 @@
-# Building and running the native core
+# Building and using the native core
 
 ## Requirements
 
-* Rust 1.75 or newer (`rustup`), with Cargo.
-* A C++17 compiler: GCC 9+, Clang 10+ or MSVC 2019+. The build script uses the `cc` crate, which finds it.
-* For the Python extension: Python 3.11+ and `maturin` 1.7+.
-* For the parity scripts: v1's `[nn]` extra (`torch>=2.6`).
+| Tool | Needed for | Version |
+| --- | --- | --- |
+| Rust and Cargo | everything native | 1.75 or newer (install with `rustup`) |
+| A C++ compiler | the kernels | C++17: GCC 9+, Clang 10+ or MSVC 2019+. Cargo finds it through the `cc` crate. |
+| Python | the library, the extension, the parity checks | 3.11 or newer |
+| maturin | building the Python extension | 1.7 or newer |
+| PyTorch | `scripts/native_parity.py` and the v1 model path | v1's `[nn]` extra (`torch>=2.6`) |
 
-## Build
+## Build and test
 
 ```bash
-cargo build --release                 # target/release/chakaso-rs
-cargo test --release                  # kernels, tokenizer, gradient check, cache equivalence
-CHAKASO_PORTABLE=1 cargo build --release   # no -march=native: a binary that runs on any x86-64
+cargo build --release          # target/release/chakaso-rs
+cargo test --release           # kernels, tokenizer, gradient check, cache equivalence, planner (19 tests)
 ```
 
-The kernels compile with `-O3 -march=native` by default, so the micro-kernel uses the widest vector unit the
-build machine has (AVX-512 here, AVX2 on most laptops, NEON on ARM). `chakaso-rs describe` and `bench` print the
-flags a binary was built with.
+By default the C++ files are compiled with `-O3 -march=native`, so loops are vectorized for the build machine. Set
+`CHAKASO_PORTABLE=1` to build a binary you can copy to other machines of the same architecture:
 
-Python extension:
+```bash
+CHAKASO_PORTABLE=1 cargo build --release
+```
+
+On x86-64 the matrix multiply is compiled three times (AVX-512, AVX2 with FMA, and the SSE2 baseline) in either
+mode, and the fastest build the CPU supports is chosen when the program starts. A portable binary therefore still
+uses AVX-512 on Xeon and EPYC servers. `CHAKASO_ISA=generic|avx2|avx512` forces one of them, for example to
+measure them against each other. A CPU that lacks the requested instructions keeps the automatic choice. MSVC
+builds contain only the baseline. On AArch64 there is a single build, using NEON.
+
+## The Python extension
 
 ```bash
 pip install maturin
@@ -28,69 +39,96 @@ pip install dist/chakaso_native-*.whl
 python -c "from chakaso.native import bindings; print(bindings().build_info())"
 ```
 
-(`maturin develop` works too, inside a virtual environment.)
+`maturin develop --release -m native/crates/chakaso-py/Cargo.toml` also works inside a virtual environment.
 
-## Use
+| Python | What it does |
+| --- | --- |
+| `chakaso.native.bindings()` | Returns the `chakaso_native` module, or raises `NativeUnavailableError` with build instructions |
+| `Tokenizer.load(path)`, `Tokenizer.from_json(text)` | Load a v1 or v2 vocabulary file (checksum verified) |
+| `Tokenizer.train(texts, target_size, min_frequency=2, pre_tokenizer=...)` | Fit a vocabulary on all cores |
+| `tokenizer.encode(text)`, `encode_batch(texts)`, `decode(ids)` | Encode and decode; `encode_batch` uses all cores |
+| `tokenizer.size`, `fingerprint`, `pre_tokenizer`, `to_json()` | The vocabulary's identity and its file |
+| `Model.load(directory)` | Load and verify a model directory |
+| `model.generate(prompt, max_new_tokens=64, temperature=0.0, top_k=None, top_p=None, repeat_penalty=1.0, seed=0, kv_dtype="f32", stop_sequences=[])` | Returns the generation record as JSON: text, token ids, finish reason, speed, cache size |
+| `model.score(text)` | Returns `(sum of nats, scored positions)` |
+| `model.describe()`, `model.tokenizer` | Configuration and metadata as JSON; the model's vocabulary |
+| `host_info()`, `device_catalog()`, `build_info()` | CPU features and the selected GEMM build; the device catalog; compiler flags |
 
-```bash
-# fit a vocabulary (format-compatible with chakaso.training.subword)
-chakaso-rs tokenizer-train --input corpus/ --exts md,txt --vocab-size 4096 --output vocab.json
+Every call that computes releases the GIL. `chakaso.native.read_safetensors`, `write_safetensors` and
+`write_model_directory` need neither the extension nor numpy.
 
-# train from random initialization: documents split by name, a vocabulary fitted on the training split
-# when --vocab is not given, validation every --eval-every steps, best/ and final/ model directories
-chakaso-rs train --corpus corpus/ --preset reference-gqa --steps 1000 --batch-size 32 \
-    --document-masking --out runs/r1
-chakaso-rs train ... --out runs/r1 --resume            # continue from runs/r1/final
+## Command reference
 
-chakaso-rs generate --model runs/r1/best --prompt "The model" --max-new-tokens 80 \
-    --temperature 0.8 --top-k 50 --seed 1 --kv int8
-chakaso-rs score    --model runs/r1/best --text-file held-out.txt
-chakaso-rs describe --model runs/r1/best
-chakaso-rs bench    --preset reference --batch-size 32
-chakaso-rs kv-plan  --preset reference-gqa --context 4096 --batch 8 --weights bf16 --kv int8 --device gpu
-chakaso-rs kv-plan  --model-config cfg.json --device nvidia-h100-sxm --json   # one device, machine-readable
-chakaso-rs hw                                          # CPU extensions (AVX-512, AMX, SVE...), selected GEMM build
-chakaso-rs --threads 2 train ...                       # bound the worker pool
-```
+| Command | Purpose |
+| --- | --- |
+| `chakaso-rs tokenizer-train --input DIR --exts md,txt --vocab-size 4096 --output vocab.json` | Fit a byte-pair vocabulary in v1's file format |
+| `chakaso-rs tokenizer-encode --vocab vocab.json --text-file FILE` | Print identifiers as JSON |
+| `chakaso-rs train --corpus DIR --preset reference-gqa --steps 1000 --out runs/r1` | Train from random initialization (options below) |
+| `chakaso-rs generate --model runs/r1/best --prompt TEXT` | Continue a prompt, streaming text to the terminal |
+| `chakaso-rs score --model runs/r1/best --text-file FILE` | Mean next-token loss, bits per token and per character |
+| `chakaso-rs describe --model runs/r1/best` | Configuration, parameter count, cache size per token, metadata |
+| `chakaso-rs bench --preset reference --batch-size 32` | GEMM, training and decode throughput on this machine |
+| `chakaso-rs kv-plan --preset reference-gqa --context 4096 --batch 8 --device gpu` | Memory and speed ceilings on catalogued devices |
+| `chakaso-rs hw` | CPU vendor, vector and matrix extensions, cores, memory, selected GEMM build |
+| `chakaso-rs debug-grads --model DIR --batch FILE --out FILE` | Write the loss and every gradient (used by the parity check) |
 
-From Python:
+`--threads N` before the command limits the worker pool, for example `chakaso-rs --threads 2 train ...`.
 
-```python
-import json
-from chakaso.native import bindings
+### Training options
 
-native = bindings()
-tok = native.Tokenizer.load("experiments/E2620/vocabulary-4a47f0281c81a9e5.json")
-ids = tok.encode_batch(["first document", "second document"])  # every core, GIL released
-model = native.Model.load("runs/r1/best")
-result = json.loads(
-    model.generate("The model", max_new_tokens=40, temperature=0.8, top_k=50, seed=1)
-)
-print(result["text"])
-nats, positions = model.score("held-out text ...")
-```
+`train` reads every file with the given extensions under `--corpus` (or the `"text"` field of each line of a
+`.jsonl` file). It holds out whole documents by a digest of their names (`--validation-fraction`, default 0.1)
+and fits a vocabulary on the training documents unless `--vocab` is given. It evaluates every `--eval-every` steps
+and writes two model directories, `best/` and `final/`, the second with optimizer state. `--resume` continues from
+`final/` and replays the batch order to the stored step, so an interrupted run sees the same batches as an
+uninterrupted one.
 
-Converting a v1 decoder artifact:
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--preset` | `reference` | `reference` (3.4M parameters, v1's E2608 configuration), `reference-gqa` (2 kv heads), `small` (1.1M, context 128) |
+| `--model-config FILE` | none | A `DecoderConfig` JSON instead of a preset |
+| `--steps`, `--batch-size`, `--grad-accum` | 2400, 32, 1 | Optimizer steps, sequences per micro-batch, micro-batches per step |
+| `--lr`, `--warmup`, `--decay-to`, `--constant-schedule` | 6e-4, 200, 0.1, off | Peak rate, linear warmup steps, cosine floor as a fraction of the peak |
+| `--weight-decay`, `--clip` | 0.01, 1.0 | AdamW decoupled decay; global gradient-norm limit |
+| `--document-masking` | off | Attention cannot cross a document boundary inside a packed block |
+| `--seed`, `--max-train-tokens`, `--max-eval-batches` | 7, all, all | Initialization and batch order; caps on data |
+
+The run writes `train-log.jsonl` (one line per logged step and per evaluation), `train-config.json` and
+`report.json` to `--out`.
+
+### Generation options
+
+`--max-new-tokens`, `--temperature` (0 means greedy), `--top-k`, `--top-p`, `--repeat-penalty`, `--seed`, and
+`--kv f32|int8` for the cache type. `--json` prints the full record instead of streaming text. A run stops at the
+token limit, at the document separator, or when the context is full.
+
+## Converting a v1 checkpoint
 
 ```bash
 python scripts/convert_v1_checkpoint.py data/experiments/E2608/decoder/E2608-decoder.pt dist/chakaso-base-v2
-python scripts/convert_v1_checkpoint.py --self-check
+python scripts/convert_v1_checkpoint.py --self-check     # round-trips a checkpoint written by v1's own code
 ```
 
-Checking the port against v1:
+The converter loads the file with v1's loader, so v1's checksum and fingerprint checks run first. Only the
+rotary decoder family converts. The older `transformer` family keeps its v1 format.
+
+## Checking the port against v1
 
 ```bash
+pip install -e ".[dev,train,nn]" --extra-index-url https://download.pytorch.org/whl/cpu
 python scripts/native_parity.py --work-dir data/parity --report data/parity/report.json
 ```
 
-## Instruction sets
+It prints `PARITY PASSED` and exits 0 when the loss, every gradient, a seeded sampled continuation, tokenizer
+encoding and tokenizer fitting all match v1. CI runs it on every push.
 
-On x86-64 the GEMM is built for AVX-512, AVX2+FMA and SSE2 and chosen at run time, so `CHAKASO_PORTABLE=1`
-binaries still use AVX-512 on servers. `CHAKASO_ISA=generic|avx2|avx512` forces one (a CPU that lacks it keeps
-the automatic choice). MSVC builds have only the baseline. On AArch64 there is one build (NEON; `-march=native`
-unless portable).
+## Profiling and documentation tools
 
-## Profiling
-
-`CHAKASO_PROFILE=1` prints per-section forward-pass times, and
-`cargo run --release -p chakaso-core --example profile` breaks down a reference training step.
+| Command | Output |
+| --- | --- |
+| `CHAKASO_PROFILE=1 chakaso-rs bench` | Per-section timings of each forward pass |
+| `cargo run --release -p chakaso-core --example profile` | Breakdown of a reference training step |
+| `CHAKASO_ISA=avx2 cargo run --release -p chakaso-core --example gemm_single_thread` | Single-thread GEMM throughput of one build |
+| `python scripts/bench_torch_reference.py` | The PyTorch side of PERFORMANCE.md |
+| `python scripts/make_doc_charts.py` | Redraws `docs/assets/charts/*.svg` from `docs/v2/data` |
+| `python scripts/record_terminal.py --out STEM -- COMMAND` | Records a terminal session to `.cast`, `.gif` and `.mp4` |

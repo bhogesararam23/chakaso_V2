@@ -1,25 +1,24 @@
-# The first native training run (a smoke run, not an experiment record)
+# The first native training run
 
-**What this is:** the v2 native trainer run end to end once: corpus, held-out split, tokenizer fit, training,
-validation, checkpoint, reload, generation. It shows the pipeline works and what it produces.
+This page records the first end-to-end run of the native trainer: corpus, held-out split, tokenizer fit,
+training, evaluation, checkpoint, reload and generation. It shows that the pipeline works and what it produces.
 
-**What it is not:** an experiment. No record was written before it ran, its corpus is the working tree rather
-than a pinned snapshot, and it ran on one seed. By v1's rules (AGENTS.md, ADR-0036, ADR-0042) it is therefore
-**not a measured result**, and none of its numbers may be compared with E2605–E2636 or cited as model quality.
-Its artifacts are in `data/` (git-ignored) on the machine that ran it.
+It is a smoke run, not an experiment. No record was written before it ran, its corpus was the working tree
+rather than a pinned snapshot, and it used one seed. By v1's rules (AGENTS.md, ADR-0036, ADR-0042) its numbers
+are not measured results and may not be compared with the experiment records E2601 to E2636.
 
 ## Setup
 
 | | |
 | --- | --- |
-| Date / host | 2026-12-25; Linux VM, 4 vCPU Xeon (AVX-512), 4 threads |
-| Binary | `chakaso-rs` at this commit, `-O3 -march=native` |
-| Corpus | every tracked `*.md` file of this repository at `d1136d6` (the v1 import): 148 documents, 2,937,875 bytes |
-| Split | whole documents by name digest, 10% held out (seed 7) |
-| Tokenizer | fitted on the training split by the native trainer: 4,096 identifiers, space-prefixed rule, min frequency 2, fingerprint `c6675b1e6c424e85` |
-| Packing | 3,007 training and 276 validation examples of 256 tokens (772,924 training tokens); document-boundary masking on |
-| Model | `reference-gqa`: the E2608 reference with **2 key/value heads**, 3,020,544 parameters |
-| Optimization | AdamW (0.9, 0.999, 1e-8), lr 6e-4, weight decay 0.01, warmup 100, cosine to 0.1x, clip 1.0, batch 32, 1,000 steps (~10.6 epochs) |
+| Date and host | 2026-12-25, Linux VM with 4 vCPUs of an Intel Xeon (AVX-512), 4 threads |
+| Corpus | every tracked `*.md` file of this repository at `d1136d6`, the v1 import: 148 documents, 2,937,875 bytes |
+| Split | whole documents chosen by a digest of their names, 10% held out, seed 7 |
+| Tokenizer | fitted on the training documents: 4,096 identifiers, space-prefixed rule, minimum frequency 2, fingerprint `c6675b1e6c424e85` |
+| Packing | 3,007 training and 276 validation blocks of 256 tokens (772,924 training tokens), document-boundary masking on |
+| Model | the `reference-gqa` preset: E2608's configuration with 2 key/value heads, 3,020,544 parameters |
+| Optimizer | AdamW (0.9, 0.999, 1e-8), peak learning rate 6e-4, weight decay 0.01, 100 warmup steps, cosine decay to 0.1 of the peak, clipping at 1.0 |
+| Budget | batch 32, 1,000 steps, about 10.6 passes over the training blocks |
 
 ```bash
 chakaso-rs train --corpus data/corpus-repo-text --exts md --vocab-size 4096 --preset reference-gqa \
@@ -27,12 +26,18 @@ chakaso-rs train --corpus data/corpus-repo-text --exts md --vocab-size 4096 --pr
   --log-every 20 --out data/runs/repo-text-gqa
 ```
 
-## What it did
+The run's log, configuration and report are committed in [data/](data/) as
+`first-native-run-train-log.jsonl`, `first-native-run-train-config.json` and `first-native-run-report.json`.
+The weights stay in `data/` on the machine that trained them.
 
-1,000 steps in 1,074 s (**7,627 training tokens/s**, evaluation included). Held-out validation, all 70,656
-positions:
+## Training
 
-| step | nats/token | bits/token | bits/character |
+![Training and held-out loss](../assets/charts/training-curve.svg)
+
+1,000 steps took 1,074 seconds, an average of 7,627 training tokens per second with evaluation included.
+Held-out loss over all 70,656 validation positions:
+
+| Step | Nats per token | Bits per token | Bits per character |
 | ---: | ---: | ---: | ---: |
 | 0 | 8.3429 | 12.0362 | 3.5105 |
 | 100 | 5.2905 | 7.6326 | 2.2261 |
@@ -44,50 +49,72 @@ positions:
 | 700 | 3.5791 | 5.1636 | 1.5060 |
 | 800 | 3.5461 | 5.1160 | 1.4921 |
 | 900 | 3.5295 | 5.0919 | 1.4851 |
-| 1000 | 3.5204 | 5.0789 | 1.4813 |
+| 1,000 | 3.5204 | 5.0789 | 1.4813 |
 
-Step 0 is ln(4096) = 8.318 nats plus initialization noise, as expected. Validation was still falling at the
-ceiling, so 1,000 steps is a floor, not a minimum. The final training loss was 3.138 nats against 3.520
-held out: the model fits the training split better than it generalizes, unsurprising at 10 epochs.
+At step 0 the loss is close to ln 4096 = 8.318, as a random model should be. Held-out loss was still falling at
+step 1,000, so the budget, not the model, ended the run. The last training loss was 3.138 against 3.520 held out.
+After ten passes the model fits its training documents better than unseen ones.
 
-The repository's prose is unusually self-similar (changelog and state documents repeat phrases), so a
-held-out document is easier than held-out text from another source.
+This repository's prose repeats itself a lot (the changelog and state documents reuse phrases), so a held-out
+document here is easier to predict than text from another source would be.
 
-## Reloaded and generated
+## Generation from the trained model
 
-`chakaso-rs generate --model data/runs/repo-text-gqa/best ...` (60 new tokens each):
+![Generation from the trained model, recorded in real time](../assets/media/generate.gif)
 
-> **The model** is a model-path experiment, not a model.
->
-> \#\# What this is now
->
-> \* \*\*P1 — the measured result.\*\* The decoder arm is the \*\*1,413,760\*\* bits per character on the character model, and the decoder arm is
+Greedy continuations of 60 tokens, exactly as `chakaso-rs generate --model data/runs/repo-text-gqa/best
+--prompt "..." --max-new-tokens 60` prints them:
 
-> **A checkpoint must** be re-run from the run.
->
-> \#\#\# 2026-10-21 — the same day (`434debe82f949347.json`) …
+```text
+The model is a model-path experiment, not a model.
 
-> **## Decision**
->
-> The first record is a decision record: the decision rule is a decision record, not a decision: …
+## What this is now
 
-Sampled (temperature 0.8, top-k 50, seed 1, int8 cache):
+* **P1 — the measured result.** The decoder arm is the **1,413,760** bits per character on the
+   character model, and the decoder arm is
+```
 
-> **The tokenizer** is uninterface and not yet.\*\* Re-tricted 2026-11-01: the last is the one the one is the one
-> the corpus's own record is why its own report records it — …
+```text
+A checkpoint must be re-run from the run.
 
-The model has learned the repository's register: Markdown structure, bold lead-ins, dates, fingerprints, file
-names, the project's vocabulary. It repeats itself and says nothing true. This matches v1's finding for every
-trained model (K-001): **no usable text**.
+### 2026-10-21 — the same day (`434debe82f949347.json`)
 
-**int8 cache against float32 cache**, greedy, same weights: two of three prompts produced identical 60-token
-continuations. The third ("A checkpoint must") diverged after about ten tokens, where two candidates were close
-enough that int8 rounding flipped the argmax. Decode speed with the int8 cache was 511–576 tok/s against 520–637
-float32 for these short contexts, where the cache is a small share of the bytes read. The int8 cache reserved 144
-KiB against 512 KiB.
+**Added**
 
-## What a real experiment would add
+- `chakaso.training.subword_experiment.py`: a `chakaso.training.subword_experiment.py` is a `chakaso
+```
 
-A record written before the run; a pinned, snapshot-verified corpus (v1's `chakaso corpus restore`); several
-seeds; and a matched multi-head arm, so grouped-query attention's loss cost is measured rather than assumed
-(ADR-0056).
+```text
+## Decision
+
+The first record is a decision record: the decision rule is a decision record, not a decision:
+
+- **A run that is a decision record.** The record's own rule is the decision rule, not a decision.
+- **A run that is not a
+```
+
+Sampled, with temperature 0.8, top-k 50, seed 1 and the int8 cache:
+
+```text
+The tokenizer is uninterface and not yet.** Re-tricted 2026-11-01: the last
+  is the one the one is the one the corpus's own record is why its own report records it —
+  [`chakaso-release-gate.md`](docs/internal/engineering/model-feasibility.md).
+
+## Rejected
+```
+
+The model has picked up the repository's surface: Markdown headings, bold lead-ins, dates, fingerprints, file
+names and the project's vocabulary. It repeats itself and says nothing true, which matches v1's finding for every
+trained model (K-001). It does not produce usable text.
+
+With the same weights and greedy decoding, the int8 cache and the float32 cache produced identical 60-token
+continuations for two of the three prompts. For "A checkpoint must" they diverged after about ten tokens, at a
+point where two candidates were close enough for int8 rounding to change the top choice. At these short contexts
+the cache is a small share of the bytes read per token, so the int8 cache did not decode faster: 511 to 576
+tok/s against 520 to 637 for float32. It reserved 144 KiB against 512 KiB.
+
+## What an experiment would need
+
+A record written before the run, a pinned and snapshot-verified corpus (v1's `chakaso corpus restore`), several
+seeds, and a matched multi-head arm, so that the loss cost of grouped-query attention is measured rather than
+assumed ([ADR-0056](../decisions/ADR-0056-grouped-query-attention-and-a-paged-quantizable-kv-cache.md)).

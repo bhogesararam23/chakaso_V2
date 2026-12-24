@@ -12,6 +12,21 @@ capability is implemented or still planned.
 
 ## Unreleased
 
+### 2026-12-25 (third pass): documentation
+
+**Changed**
+
+- `README.md` is rewritten as the v2 front page: what v2 adds, a quick start, measured results, the architecture,
+  the Python API, hardware, and the research record with its census. v1's README is kept word for word as
+  [`README-v1.md`](README-v1.md).
+- The v2 documents are rewritten for plain, checkable prose, and a new [`docs/v2/ARCHITECTURE.md`](docs/v2/ARCHITECTURE.md)
+  describes the layers, a training step, a decode step, work splitting, the GEMM and the cache, with diagrams.
+- Figures and recordings, all from this repository's own runs: four charts drawn from committed data by
+  `scripts/make_doc_charts.py`, and three terminal recordings (asciicast, GIF, MP4) made by
+  `scripts/record_terminal.py`. [`docs/assets/README.md`](docs/assets/README.md) says how each was made.
+- The first native run's log, configuration and report, the benchmark numbers and the planner's input and output
+  are committed in `docs/v2/data/`, so every chart can be rebuilt.
+
 ### 2026-12-25 (second pass) — hardware targets: runtime CPU dispatch, host detection, a device catalog and a roofline planner
 
 **Added**

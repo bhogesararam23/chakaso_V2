@@ -1,22 +1,38 @@
 # Chakaso v2 documentation
 
-v2 is v1 plus a native core. Start here:
+v2 is Chakaso v1 with its model computation rewritten in C++ and Rust. These documents cover the native core.
+The v1 documents (training method, evaluation, experiment records, decisions up to ADR-0053) remain where they
+were and still apply.
 
-| Document | What it answers |
+## Start here
+
+| If you want to | Read |
 | --- | --- |
-| [PORTING.md](PORTING.md) | What moved to C++/Rust, what stayed in Python, and how every move was checked against v1 |
-| [BUILDING.md](BUILDING.md) | How to build, test, train, generate and call the core from Python |
-| [PERFORMANCE.md](PERFORMANCE.md) | Measured speed on one host against PyTorch, what was optimized and what remains |
-| [kv-cache.md](kv-cache.md) | The paged, int8-capable, grouped-query key/value cache |
-| [hardware-targets.md](hardware-targets.md) | NVIDIA and AMD GPUs, Intel/AMD/Arm CPUs, Apple, TPUs: what limits the model on each and the backend phases |
-| [hardware-memory-plan.md](hardware-memory-plan.md) | SK hynix memory parts, the model's memory traffic on them, and the hardware porting phases |
-| [first-native-run.md](first-native-run.md) | The first end-to-end native training run, and why it is not an experiment record |
-| [parity-report-2026-12-25.json](parity-report-2026-12-25.json) | The raw output of `scripts/native_parity.py` behind PORTING.md's table |
+| understand how the native core is organised | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| build it, run a command, or call it from Python | [BUILDING.md](BUILDING.md) |
+| know what moved from v1 and how it was checked | [PORTING.md](PORTING.md) |
+| see how fast it is and where the time goes | [PERFORMANCE.md](PERFORMANCE.md) |
+| understand the KV cache | [kv-cache.md](kv-cache.md) |
+| see what the first native training run produced | [first-native-run.md](first-native-run.md) |
+| plan for GPUs, server CPUs, Apple or TPUs | [hardware-targets.md](hardware-targets.md) |
+| plan for SK hynix memory parts | [hardware-memory-plan.md](hardware-memory-plan.md) |
 
-Decisions: [ADR-0054](../decisions/ADR-0054-native-core-rust-and-cpp.md) (languages and responsibilities),
-[ADR-0055](../decisions/ADR-0055-safetensors-model-directory.md) (model format),
-[ADR-0056](../decisions/ADR-0056-grouped-query-attention-and-a-paged-quantizable-kv-cache.md) (KV cache),
-[ADR-0057](../decisions/ADR-0057-what-stays-in-python.md) (the Python boundary),
-[ADR-0058](../decisions/ADR-0058-runtime-cpu-dispatch-and-the-accelerator-backend-seam.md) (CPU dispatch and the accelerator seam).
+## Decisions
 
-Status labels follow [`../README.md`](../README.md): Implemented, Experimental, Planned, Research, Unknown.
+| Record | Decision |
+| --- | --- |
+| [ADR-0054](../decisions/ADR-0054-native-core-rust-and-cpp.md) | Inner loops in C++, everything around them in Rust, Python as the library layer |
+| [ADR-0055](../decisions/ADR-0055-safetensors-model-directory.md) | A model is a safetensors directory under v1's tensor names |
+| [ADR-0056](../decisions/ADR-0056-grouped-query-attention-and-a-paged-quantizable-kv-cache.md) | Grouped-query attention as a configuration field; a paged, optionally int8 KV cache |
+| [ADR-0057](../decisions/ADR-0057-what-stays-in-python.md) | Provenance, research method and integration stay in Python |
+| [ADR-0058](../decisions/ADR-0058-runtime-cpu-dispatch-and-the-accelerator-backend-seam.md) | CPU kernels chosen at run time; accelerators join through the same C interface |
+
+## Data and media
+
+| Path | Contents |
+| --- | --- |
+| [data/](data/) | The raw numbers behind the documents: benchmark results, the first run's log and report, planner input and output |
+| [parity-report-2026-12-25.json](parity-report-2026-12-25.json) | The output of `scripts/native_parity.py` |
+| [../assets/](../assets/README.md) | Charts drawn from `data/`, and terminal recordings, with a note on how each was made |
+
+Status labels follow [../README.md](../README.md): Implemented, Experimental, Planned, Research, Unknown.

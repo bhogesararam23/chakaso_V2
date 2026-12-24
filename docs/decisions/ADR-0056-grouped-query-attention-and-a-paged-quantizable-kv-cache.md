@@ -14,17 +14,17 @@ step copied the whole past), was full multi-head (one key/value head per query h
 
 ## Decision
 
-1. **`DecoderConfig.num_kv_heads`** (optional; absent means `num_heads`). `num_heads / num_kv_heads` query heads
+1. `DecoderConfig.num_kv_heads` (optional; absent means `num_heads`). `num_heads / num_kv_heads` query heads
    share one key/value head. Absent is exactly v1's architecture: same tensors, same parameter count (3,413,760 at
    the reference), same numerics, which the parity check holds. The `reference-gqa` preset (2 kv heads) cuts the
    cache 4x and the parameters by 393,216.
-2. **The cache is a fixed pool of blocks** (`chakaso_core::kvcache::PagedKvCache`): block = `block_tokens`
+2. The cache is a fixed pool of blocks (`chakaso_core::kvcache::PagedKvCache`): block = `block_tokens`
    positions (16 by default) of one (layer, kv head), contiguous `[block_tokens][head_dim]`; a sequence owns a
    block table. Memory is reserved once; exhaustion is a typed error, never a reallocation mid-generation.
    Sequences release blocks to a free list, which is what a multi-sequence server needs.
-3. **int8 storage is an option** (per-row symmetric scale), dequantized inside the decode kernel. It reads a
+3. int8 storage is an option (per-row symmetric scale), dequantized inside the decode kernel. It reads a
    quarter of float32's bytes.
-4. **Decode attention is one pass with an online softmax** (`ck_attention_decode_*`): every cached byte is read
+4. Decode attention is one pass with an online softmax (`ck_attention_decode_*`): every cached byte is read
    once.
 
 ## Evidence
@@ -33,7 +33,7 @@ step copied the whole past), was full multi-head (one key/value head per query h
   configurations, prefilled or stepped (`tests/cache_equivalence.rs`); the int8 cache is held to 2e-2 nats.
 * v1's own decoder and the native one produce the same seeded sampled continuation token for token from the same
   weights (`scripts/native_parity.py`).
-* Grouped-query attention's *quality* cost on this project's data is **not measured**: no trained comparison
+* Grouped-query attention's *quality* cost on this project's data is not measured: no trained comparison
   of `num_kv_heads` exists. The first native run used 2 kv heads; a matched comparison is the experiment that would
   justify making it a default.
 

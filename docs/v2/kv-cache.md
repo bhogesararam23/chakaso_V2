@@ -1,61 +1,92 @@
 # The key/value cache
 
-Status: **Implemented** (`native/crates/chakaso-core/src/kvcache.rs`, `infer.rs`; kernels in
-`native/crates/chakaso-kernels/cpp/attention.cpp`). Decision: [ADR-0056](../decisions/ADR-0056-grouped-query-attention-and-a-paged-quantizable-kv-cache.md).
-Hardware rationale: [`hardware-memory-plan.md`](hardware-memory-plan.md).
+Status: Implemented in `native/crates/chakaso-core/src/kvcache.rs` and `infer.rs`, with the decode kernels in
+`native/crates/chakaso-kernels/cpp/attention.cpp`. Decision record:
+[ADR-0056](../decisions/ADR-0056-grouped-query-attention-and-a-paged-quantizable-kv-cache.md).
 
-## What changed from v1
+When a decoder generates text, each new token attends to the keys and values of every earlier token. Storing them
+avoids recomputing the whole prefix at every step. At batch size 1, generating a token means reading every weight
+and every cached key and value once, so on any hardware the cache's size directly costs time
+([hardware-targets.md](hardware-targets.md)). The v2 cache was designed with that in mind.
 
-| | v1 `KeyValueCache` (torch) | v2 `PagedKvCache` (Rust) |
+## Compared with v1
+
+| | v1 `KeyValueCache` (PyTorch) | v2 `PagedKvCache` (Rust) |
 | --- | --- | --- |
-| storage | one growing tensor pair per layer | fixed pool of blocks per layer, reserved once |
-| append | `torch.cat` of the whole past every step (O(n) copy per token) | write one row into the sequence's current block |
-| key/value heads | one per query head | `num_kv_heads` (grouped-query; absent = one per query head, v1's layout) |
-| element type | float32 | float32 or int8 + per-row scale |
-| sequences | one cache object per generation | many sequences in one pool, each with a block table; `release` returns blocks |
-| out of memory | grows until the process fails | typed `CoreError::Cache` |
+| Storage | one tensor pair per layer that grows with each token | a fixed pool of blocks per layer, reserved once |
+| Appending a token | `torch.cat` copies the whole past | writes one row into the sequence's current block |
+| Key/value heads | one per query head | `num_kv_heads`, shared by groups of query heads; unset means one per query head, as in v1 |
+| Element type | float32 | float32, or int8 with one float32 scale per row |
+| Several sequences | one cache object per generation | many sequences in one pool, each with its own block table |
+| Out of memory | grows until the process fails | returns `CoreError::Cache` |
 
 ## Layout
 
+```mermaid
+flowchart LR
+    subgraph table["sequence: block table"]
+        t0["positions 0-15 → block 7"]
+        t1["positions 16-31 → block 2"]
+        t2["positions 32-47 → block 9"]
+    end
+    subgraph pool["one layer's pool"]
+        b7["block 7: for each kv head,<br/>16 rows x head_dim values"]
+        b2["block 2"]
+        b9["block 9"]
+    end
+    t0 --> b7
+    t1 --> b2
+    t2 --> b9
 ```
-pool[layer]: [num_blocks][kv_heads][block_tokens][head_dim]     (values: f32 or i8)
-scales[layer]: [num_blocks][kv_heads][block_tokens]             (int8 only, f32)
-sequence: block table [b0, b1, ...]; position p is block table[p / block_tokens], row p % block_tokens
+
+```text
+pool[layer]   : [num_blocks][kv_heads][block_tokens][head_dim]   values, f32 or i8
+scales[layer] : [num_blocks][kv_heads][block_tokens]             int8 only, f32
+position p    : block table[p / block_tokens], row p % block_tokens   (block_tokens = 16)
 ```
 
-Keys are stored **after** rotary rotation, as v1 does, so a later step concatenates without knowing the
-positions the past was rotated at.
+Keys are stored after the rotary rotation, as in v1. A later step can then use them without knowing which
+positions they were rotated at.
 
-## Decode
+Each (block, kv head) pair is a contiguous run of 16 x head_dim values: 2 KiB in float32 at head width 32, or 512
+bytes in int8. A decode step reads a head's blocks front to back, so every memory transaction it starts is used in
+full. This holds for a CPU cache line, an HBM or LPDDR burst, and a GPU warp load.
 
-For each new position and each query head, `ck_attention_decode_f32` / `_i8` reads that head's kv-head blocks
-in order with an online softmax (one pass, running max and denominator), dequantizing int8 rows inside the dot
-product. Query heads are distributed over cores. A prompt is prefilled through the same path, one query
-position at a time, against the positions before it.
+## Size
 
-## Verified
+Bytes of cache per token, all layers, from `chakaso-rs kv-plan`:
 
-`tests/cache_equivalence.rs`, for multi-head, 2-group and 1-group configurations:
+| Configuration | float32 | int8 with scales |
+| --- | ---: | ---: |
+| Reference (8 heads, 8 kv heads, width 32, 4 layers) | 8.0 KiB | 2.25 KiB |
+| `reference-gqa` (8 heads, 2 kv heads) | 2.0 KiB | 0.56 KiB |
 
-* prefilled cached scoring equals the training forward pass to 1e-5 nats/token;
-* stepping one token at a time with a float32 cache equals it to 1e-5;
-* an int8 cache stays within 2e-2 nats/token;
-* filling the pool returns an error instead of reallocating, and `release` returns every block.
+At the reference size the weights (13 MiB in float32) dominate. The cache matters at longer contexts and larger
+batches. For a 0.87B-parameter configuration at context 2,048 and batch 1,024, the int8 cache is more than 20
+times the size of the bf16 weights ([hardware-targets.md](hardware-targets.md)).
 
-`scripts/native_parity.py`: from identical weights, v1's decoder with its own cache and v1's `TokenSelector`,
-and the native runtime with this cache, produce the same 40-token seeded continuation (temperature 0.8,
-top-k 50).
+## Decoding
 
-## Rules from the hardware study
+For each new position and each query head, `ck_attention_decode_f32` (or `_i8`) reads the blocks of the matching
+kv head in order. It keeps a running maximum and denominator (an online softmax), so the cache is read once. Int8
+rows are converted back inside the dot product. Query heads are spread over cores. A prompt goes through the same
+path one position at a time, each position attending to the cache up to itself.
 
-[`hardware-targets.md`](hardware-targets.md): the `[block_tokens][head_dim]` block per (layer, kv head) is the
-layout every target wants. It gives coalesced warp loads on NVIDIA and AMD GPUs, whole bursts on HBM and LPDDR,
-and whole cache lines on CPUs. Decode is bandwidth-bound everywhere, so grouped-query attention and a narrower
-cache are the first levers on every device. A future FP8 cache must record its encoding (E4M3 OCP on NVIDIA and
-CDNA 4, FNUZ on CDNA 3), as int8 records its scale (ADR-0058).
+## Tests
 
-## Not yet built
+`tests/cache_equivalence.rs` runs with multi-head, 2-group and 1-group (multi-query) configurations:
 
-Batched decode across sequences in one step, prefix sharing (two sequences referencing the same prompt blocks,
-with copy-on-write), block eviction to a slower tier, and a bf16 cache are all **Planned**
-([`hardware-memory-plan.md`](hardware-memory-plan.md) §5).
+* Scoring a prompt through the cache equals the training forward pass to 1e-5 nats per token.
+* Stepping one token at a time with a float32 cache equals it to 1e-5.
+* An int8 cache stays within 2e-2 nats per token.
+* Filling the pool returns an error instead of reallocating, and releasing a sequence returns all its blocks.
+
+In `scripts/native_parity.py`, v1's decoder with its own cache and v1's `TokenSelector`, and the native runtime
+with this cache, produce the same 40-token seeded continuation from identical weights.
+
+## Planned
+
+None of these are built yet: decoding several sequences in one step, prefix sharing (two sequences pointing at
+the same prompt blocks, copied on write), moving cold blocks to slower memory, and a bf16 cache. A future FP8
+cache must record its encoding, E4M3 in the OCP variant (NVIDIA, AMD CDNA 4) or the FNUZ variant (AMD CDNA 3),
+just as the int8 cache records its scale ([ADR-0058](../decisions/ADR-0058-runtime-cpu-dispatch-and-the-accelerator-backend-seam.md)).

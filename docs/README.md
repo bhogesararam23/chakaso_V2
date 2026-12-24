@@ -33,6 +33,7 @@ not label it, assume it is Planned and verify against
 
 | Document | Contents |
 | --- | --- |
+| [v2/README.md](v2/README.md) | The v2 native core (C++ kernels, Rust model and trainer): architecture, building, porting, performance, KV cache, hardware |
 | [`getting-started.md`](getting-started.md) | Setup, tests, and what "running Chakaso" means today |
 | [`architecture.md`](architecture.md) | Components, responsibilities, boundaries, data flow |
 | [`transparency.md`](transparency.md) | Observed evidence vs model knowledge vs inference; what is exposed |
