@@ -1,9 +1,28 @@
 # Current state
 
-Last updated: 2026-11-04 (the campaign's continuation after the evidence-and-decision phase), after K-031's sampled drift
+Last updated: 2026-12-25 (v2 native core; the block below it is v1's last update of 2026-11-04, the campaign's continuation after the evidence-and-decision phase), after K-031's sampled drift
 re-scan, the closure of K-034 and K-035 with [E2635](../../experiments/E2635/record.md)'s measured **D-b**, and the
 preregistration of [E2636](../../experiments/E2636/record.md). The
 blocks below are dated and kept as the context each result was read in; this first block is the newest.
+
+**Update, 2026-12-25 — v2: a native core, checked against v1.** Nothing here is a capability claim; K-001 stands
+unchanged.
+
+* **Implemented:** `native/` — C++17 kernels behind a C ABI and Rust crates for the tokenizer, the decoder (forward and a
+  hand-written backward), AdamW and the schedules, packing, the training loop with resume, a paged float32/int8 KV
+  cache with grouped-query attention, cached generation with v1's sampling semantics, safetensors model directories,
+  the `chakaso-rs` binary and the `chakaso_native` extension ([ADR-0054](../decisions/ADR-0054-native-core-rust-and-cpp.md)
+  to [ADR-0057](../decisions/ADR-0057-what-stays-in-python.md)). `src/chakaso/native.py` is the Python seam.
+* **Verified against v1's own classes** ([`../v2/PORTING.md`](../v2/PORTING.md)): loss to 1e-6 and every gradient to
+  1.7e-6 from identical weights; a 40-token seeded continuation identical; tokenizer encoding and fitting identical.
+* **Measured, on one 4-vCPU AVX-512 host** ([`../v2/PERFORMANCE.md`](../v2/PERFORMANCE.md)): tokenizer 7–12x faster than
+  v1, cached decoding faster than PyTorch, training 0.55–0.78x of PyTorch + oneDNN.
+* **Run, not measured:** one native training run on this repository's own Markdown
+  ([`../v2/first-native-run.md`](../v2/first-native-run.md)). It is a smoke run with no record written before it, so it
+  is not an experiment result and is not counted in the census below.
+* **Landed, not yet read back from a runner:** the `native` CI job (build, test, v1 parity, conversion).
+* **Not done:** batched multi-sequence decode, bf16/int8 weights, prefix sharing, and
+  a matched measurement of grouped-query attention's loss cost.
 
 **Update, 2026-11-04 (continued) — a pinned corpus's URLs were re-measured, and the first budget question was
 preregistered.** Nothing here is a capability claim; K-001 stands unchanged.

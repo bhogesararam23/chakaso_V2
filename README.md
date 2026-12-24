@@ -1,4 +1,35 @@
-# Chakaso
+# Chakaso v2
+
+**Chakaso v2 is Chakaso with a native core.** The model's computation now runs in **C++ kernels** with **Rust**
+around them: training, the hand-written backward pass, AdamW, the paged and quantizable key/value cache, cached
+generation, sampling, the tokenizer, checkpoints and every parallel loop. **Python** stays the library and research
+layer, as it was: provenance, experiments, analyses and the application. v1 (`bhogesararam23/chakaso` at `c8323ab`)
+is imported unchanged. Everything below the line is v1's README, and every record, decision and test it cites
+is still here.
+
+| | |
+| --- | --- |
+| **Port map, and how each piece was checked against v1** | [`docs/v2/PORTING.md`](docs/v2/PORTING.md) |
+| **Build, train, generate, Python bindings** | [`docs/v2/BUILDING.md`](docs/v2/BUILDING.md) |
+| **Measured speed on this host, against PyTorch** | [`docs/v2/PERFORMANCE.md`](docs/v2/PERFORMANCE.md) |
+| **The key/value cache** | [`docs/v2/kv-cache.md`](docs/v2/kv-cache.md) |
+| **SK hynix memory study and the hardware porting plan** | [`docs/v2/hardware-memory-plan.md`](docs/v2/hardware-memory-plan.md) |
+| **The first native training run** (a smoke run, not an experiment record) | [`docs/v2/first-native-run.md`](docs/v2/first-native-run.md) |
+| **Decisions** | [ADR-0054](docs/decisions/ADR-0054-native-core-rust-and-cpp.md) languages · [ADR-0055](docs/decisions/ADR-0055-safetensors-model-directory.md) model format · [ADR-0056](docs/decisions/ADR-0056-grouped-query-attention-and-a-paged-quantizable-kv-cache.md) KV cache · [ADR-0057](docs/decisions/ADR-0057-what-stays-in-python.md) the Python boundary |
+
+```bash
+cargo build --release && cargo test --release
+./target/release/chakaso-rs train --corpus <dir> --preset reference-gqa --steps 1000 --out runs/r1
+./target/release/chakaso-rs generate --model runs/r1/best --prompt "The model" --temperature 0.8 --top-k 50 --kv int8
+python scripts/native_parity.py          # the native runtime against v1's own torch decoder, sampler and tokenizer
+```
+
+What v1's README says about the model's capability still holds: **no trained model here produces usable text.**
+v2 changes how fast and on what the model runs, not what it can do.
+
+---
+
+# Chakaso (v1 README)
 
 Chakaso is a **language-model research project**. It trains its own model weights from random
 initialization, on data it can name and re-verify, and documents what the trained model measurably does —

@@ -1,0 +1,55 @@
+{
+  "torch": "2.16.0+cpu",
+  "configuration": {
+    "vocab_size": 4096,
+    "context_length": 256,
+    "d_model": 256,
+    "num_layers": 4,
+    "num_heads": 8,
+    "feedforward_dim": 640,
+    "dropout": 0.0,
+    "tie_embeddings": true,
+    "initialization_std": 0.02,
+    "rope_theta": 10000.0
+  },
+  "gradients": [
+    {
+      "masked": false,
+      "torch_loss": 8.378756523132324,
+      "native_loss": 8.378755569458008,
+      "loss_abs_diff": 9.5367431640625e-07,
+      "worst_gradient_relative_max_diff": 1.6121173302963143e-06,
+      "worst_gradient_tensor": "blocks.3.attention.key.weight",
+      "torch_seconds": 0.07504007399984403,
+      "native_seconds_including_process_start": 0.14090750900004423
+    },
+    {
+      "masked": true,
+      "torch_loss": 8.381741523742676,
+      "native_loss": 8.38174057006836,
+      "loss_abs_diff": 9.5367431640625e-07,
+      "worst_gradient_relative_max_diff": 1.7339593796350528e-06,
+      "worst_gradient_tensor": "blocks.3.attention.query.weight",
+      "torch_seconds": 0.06469722500014541,
+      "native_seconds_including_process_start": 0.15782891200024096
+    }
+  ],
+  "sampling": {
+    "v1_tokens": 40,
+    "native_tokens": 40,
+    "identical_prefix": 40,
+    "identical": true
+  },
+  "tokenizer": {
+    "characters": 870170,
+    "tokens": 343662,
+    "encoding_identical": true,
+    "python_encode_seconds": 0.6306273819996022,
+    "native_encode_seconds_including_process_start": 0.06863905399995929,
+    "fit_fingerprint_python": "fe6e0e4cee3da2d5",
+    "fit_fingerprint_native": "fe6e0e4cee3da2d5",
+    "fit_identical": true,
+    "python_fit_seconds": 2.0343570710001586,
+    "native_fit_seconds_including_process_start": 0.2576902149999114
+  }
+}

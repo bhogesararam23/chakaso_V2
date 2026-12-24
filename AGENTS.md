@@ -30,6 +30,27 @@ pack); web fetching is opt-in and off every default path — see
 [`docs/internal/engineering/model-centred-audit.md`](docs/internal/engineering/model-centred-audit.md)
 records how the repository got that way and what the realignment changes.
 
+## v2: the native core
+
+This repository is Chakaso **v2**: v1's tree unchanged, plus a native core in `native/` (C++ kernels behind
+`include/chakaso_kernels.h`, Rust crates for the tokenizer, model, cache, trainer, CLI and Python bindings). Read
+[`docs/v2/PORTING.md`](docs/v2/PORTING.md) first, then ADR-0054 to ADR-0057. Rules that apply to it:
+
+* **Parity with v1 is the correctness bar.** A change to a kernel, the model, the sampler or the tokenizer is not
+  done until `cargo test --release` and `python scripts/native_parity.py` both pass. Parity is checked against
+  v1's own classes, never against a restatement of them.
+* **Kernels are single-threaded; Rust owns parallelism.** Do not add OpenMP or threads inside `cpp/`.
+* **Every pointer crossing into C++ comes from a bounds-checked wrapper** in `chakaso-kernels/src/lib.rs`. The
+  only raw-pointer paths are the ones that split one output across threads, and each says why its writes are disjoint.
+* **A native training run is not an experiment record** until a record is written for it before it runs, by the
+  rules below. `docs/v2/first-native-run.md` is a smoke run and says so.
+* **Performance claims are measured on the host that ran them** and dated (`docs/v2/PERFORMANCE.md`).
+
+```bash
+cargo build --release && cargo test --release
+python scripts/native_parity.py --work-dir data/parity
+```
+
 ## Read order
 
 1. [`docs/agent/CURRENT_STATE.md`](docs/agent/CURRENT_STATE.md) — what exists right now.

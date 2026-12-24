@@ -12,6 +12,35 @@ capability is implemented or still planned.
 
 ## Unreleased
 
+### 2026-12-25 — v2: the model's computation moves to a C++/Rust native core, checked against v1
+
+**Added**
+
+- **A native core** (`native/`, [ADR-0054](docs/decisions/ADR-0054-native-core-rust-and-cpp.md)). C++17 kernels behind
+  one C header (blocked GEMM with a vector-extension micro-kernel, blocked causal attention forward/backward, paged
+  decode attention in float32 and int8, RMSNorm, GELU, rotary, fused cross-entropy, AdamW). Rust crates provide the
+  tokenizer, the decoder with a hand-written backward pass, AdamW and the schedules, packing, the training loop with
+  resume, cached generation with v1's sampling semantics, and safetensors checkpoints. `chakaso-rs` is the binary and
+  `chakaso_native` the PyO3 extension.
+- **Grouped-query attention and a paged, quantizable KV cache**
+  ([ADR-0056](docs/decisions/ADR-0056-grouped-query-attention-and-a-paged-quantizable-kv-cache.md)). `num_kv_heads`
+  is optional and absent means v1's architecture exactly. The cache is a fixed block pool with per-sequence block
+  tables and an int8 option.
+- **A v2 model format**: a safetensors directory under v1's tensor names
+  ([ADR-0055](docs/decisions/ADR-0055-safetensors-model-directory.md)), with `chakaso.native` (stdlib only) to read and
+  write it from Python and `scripts/convert_v1_checkpoint.py` to convert v1 decoder artifacts.
+- **An SK hynix memory study and a hardware porting plan** ([`docs/v2/hardware-memory-plan.md`](docs/v2/hardware-memory-plan.md)),
+  with a planner (`chakaso-rs kv-plan`) that computes weight and cache bytes and bandwidth ceilings per part.
+
+**Verified** (against v1's own code, [`docs/v2/PORTING.md`](docs/v2/PORTING.md)): from identical weights, loss to 1e-6
+and every gradient to 1.7e-6 relative; a seeded sampled continuation identical for 40/40 tokens; tokenizer encoding
+and fitting identical; committed vocabularies keep their fingerprints.
+
+**Measured** ([`docs/v2/PERFORMANCE.md`](docs/v2/PERFORMANCE.md)): on this host the tokenizer is 7–12x faster than
+v1's, cached decoding is faster than PyTorch, and training runs at 0.55–0.78x of PyTorch + oneDNN at the reference batch.
+
+**Not changed:** no claim about the model's capability. No trained model produces usable text (K-001 stands).
+
 ### 2026-11-05 — the delivery: ADR-0053, the recovery contract written where readers already look, and a Windows CI job that earned its keep on its first run
 
 **Documented**
