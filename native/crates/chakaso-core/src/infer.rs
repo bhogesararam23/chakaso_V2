@@ -72,8 +72,8 @@ impl Decoder {
             linear(&normed, &lw.query, None, &mut q, n, d, d);
             linear(&normed, &lw.key, None, &mut k, n, d, kvd);
             linear(&normed, &lw.value, None, &mut v, n, d, kvd);
-            chakaso_kernels::rope(&mut q, &positions, h, hd, d, c.rope_theta, false);
-            chakaso_kernels::rope(&mut k, &positions, kvh, hd, kvd, c.rope_theta, false);
+            chakaso_kernels::rope(&mut q, &positions, h, hd, d, c.rope_theta as f32, false);
+            chakaso_kernels::rope(&mut k, &positions, kvh, hd, kvd, c.rope_theta as f32, false);
             for i in 0..n {
                 cache.write(seq, li, start + i, &k[i * kvd..(i + 1) * kvd], &v[i * kvd..(i + 1) * kvd])?;
             }

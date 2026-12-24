@@ -209,8 +209,8 @@ impl Decoder {
             linear(&n1, &lw.key, None, &mut kk, rows, d, kvd);
             linear(&n1, &lw.value, None, &mut v, rows, d, kvd);
             lap("qkv");
-            rope_par(&mut q, &positions, h, hd, d, c.rope_theta, false);
-            rope_par(&mut kk, &positions, kvh, hd, kvd, c.rope_theta, false);
+            rope_par(&mut q, &positions, h, hd, d, c.rope_theta as f32, false);
+            rope_par(&mut kk, &positions, kvh, hd, kvd, c.rope_theta as f32, false);
 
             lap("rope");
             let mut probs = vec![0.0f32; bsz * h * t * t];
@@ -416,8 +416,8 @@ impl Decoder {
                 });
             }
             drop(datt);
-            rope_par(&mut dq, &positions, h, hd, d, c.rope_theta, true);
-            rope_par(&mut dk, &positions, kvh, hd, kvd, c.rope_theta, true);
+            rope_par(&mut dq, &positions, h, hd, d, c.rope_theta as f32, true);
+            rope_par(&mut dk, &positions, kvh, hd, kvd, c.rope_theta as f32, true);
             let mut dn1 = vec![0.0f32; rows * d];
             linear_backward(&dq, &a.n1, &lw.query, Some(&mut dn1), false, &mut lg.query, None, rows, d, d);
             linear_backward(&dk, &a.n1, &lw.key, Some(&mut dn1), true, &mut lg.key, None, rows, d, kvd);

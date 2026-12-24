@@ -64,7 +64,7 @@ impl Weights {
     pub fn initialize(c: &DecoderConfig, seed: u64) -> Self {
         let mut w = Self::zeros(c);
         let mut rng = SplitMix64::new(seed);
-        let std = c.initialization_std as f64;
+        let std = c.initialization_std;
         let mut normal = |buf: &mut Vec<f32>| buf.iter_mut().for_each(|x| *x = (rng.normal() * std) as f32);
         normal(&mut w.token_embedding);
         let scale = 1.0 / (2.0 * c.num_layers as f32).sqrt();

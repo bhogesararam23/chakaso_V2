@@ -20,13 +20,13 @@ pub struct DecoderConfig {
     pub num_heads: usize,
     pub feedforward_dim: usize,
     #[serde(default)]
-    pub dropout: f32,
+    pub dropout: f64,
     #[serde(default = "default_true")]
     pub tie_embeddings: bool,
     #[serde(default = "default_std")]
-    pub initialization_std: f32,
+    pub initialization_std: f64,
     #[serde(default = "default_theta")]
-    pub rope_theta: f32,
+    pub rope_theta: f64,
     /// v2: key/value heads. Absent in a v1 configuration, which means `num_heads`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub num_kv_heads: Option<usize>,
@@ -35,13 +35,16 @@ pub struct DecoderConfig {
 fn default_true() -> bool {
     true
 }
-fn default_std() -> f32 {
+fn default_std() -> f64 {
     0.02
 }
-fn default_theta() -> f32 {
+fn default_theta() -> f64 {
     10_000.0
 }
 
+/// Scalars that v1 stores as Python floats are f64 here, so a configuration round-trips through JSON
+/// unchanged (an f32 0.02 serializes as 0.019999999552965164).
+///
 /// `RMSNorm`'s floor (decoder._NORMALIZATION_EPSILON).
 pub const NORM_EPS: f32 = 1e-6;
 /// Target value meaning "padding" (decoder.IGNORE_INDEX).
