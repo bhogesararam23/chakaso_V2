@@ -1,0 +1,19 @@
+[package]
+name = "chakaso-cli"
+description = "chakaso-rs: train, generate, score, tokenize and benchmark from the command line."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "chakaso-rs"
+path = "src/main.rs"
+
+[dependencies]
+chakaso-core = { path = "../chakaso-core" }
+chakaso-tokenizer = { path = "../chakaso-tokenizer" }
+chakaso-kernels = { path = "../chakaso-kernels" }
+rayon.workspace = true
+clap = { version = "4", features = ["derive"] }
+serde_json.workspace = true

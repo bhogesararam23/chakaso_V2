@@ -1,0 +1,18 @@
+[package]
+name = "chakaso-py"
+description = "Python bindings (module chakaso_native) over the Rust tokenizer and model."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+name = "chakaso_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+chakaso-core = { path = "../chakaso-core" }
+chakaso-tokenizer = { path = "../chakaso-tokenizer" }
+pyo3 = { version = "0.23", features = ["extension-module", "abi3-py311"] }
+chakaso-kernels = { path = "../chakaso-kernels" }
+serde_json.workspace = true

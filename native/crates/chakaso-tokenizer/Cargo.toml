@@ -1,0 +1,14 @@
+[package]
+name = "chakaso-tokenizer"
+description = "Byte-level BPE vocabulary: training, encoding and decoding, format-compatible with chakaso.training.subword."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+unicode-general-category = "1"

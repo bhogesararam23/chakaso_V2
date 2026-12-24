@@ -1,0 +1,42 @@
+# Chakaso v2 native workspace. Rust owns the model, training, tokenizer, parallelism and the command line;
+# C++ (crates/chakaso-kernels/cpp) owns the inner numerical loops; Python (src/chakaso) stays the library
+# and research layer. See docs/v2/PORTING.md and docs/decisions/ADR-0054.
+[workspace]
+resolver = "2"
+members = [
+    "native/crates/chakaso-kernels",
+    "native/crates/chakaso-tokenizer",
+    "native/crates/chakaso-core",
+    "native/crates/chakaso-cli",
+    "native/crates/chakaso-py",
+]
+default-members = [
+    "native/crates/chakaso-kernels",
+    "native/crates/chakaso-tokenizer",
+    "native/crates/chakaso-core",
+    "native/crates/chakaso-cli",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["Ram Bhogesara"]
+repository = "https://github.com/bhogesararam23/chakaso_V2"
+rust-version = "1.75"
+
+[workspace.dependencies]
+rayon = "1.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = false
+
+# Tests run the numerical code at full speed; a debug-mode GEMM makes the gradient checks take minutes.
+[profile.test]
+opt-level = 3

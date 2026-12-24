@@ -1,0 +1,13 @@
+[package]
+name = "chakaso-kernels"
+description = "C++ compute kernels (GEMM, attention, norms, optimizer) behind a C ABI, with safe Rust wrappers."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+links = "chakaso_kernels"
+
+[dependencies]
+
+[build-dependencies]
+cc = "1.1"
