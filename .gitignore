@@ -1,0 +1,119 @@
+# ==============================================================================
+# PRIVATE WORKING MATERIAL — MUST NEVER BE COMMITTED
+# ==============================================================================
+# `docs/` holds the author's private Chakaso planning/specification pack as
+# .docx files. It is source material for the public repository documentation,
+# not repository content. It is deliberately not moved or deleted, so the
+# exclusion lives here. `tests/test_repository_hygiene.py` asserts that no such
+# file is ever tracked.
+/docs/*.docx
+/docs/**/*.docx
+
+# ==============================================================================
+# Python
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+sdist/
+wheels/
+*.egg-info/
+.eggs/
+src/*.egg-info/
+
+# Virtual environments. The pattern allows a version-suffixed environment per
+# interpreter (.venv311, .venv312) so that the declared Python floor can be tested
+# locally, not only in CI. See docs/getting-started.md.
+/.venv*/
+/venv/
+/env/
+/ENV/
+.python-version
+
+# ==============================================================================
+# Tooling caches and reports
+# ==============================================================================
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.coverage
+.coverage.*
+coverage.xml
+/htmlcov/
+/.tox/
+/.nox/
+/hypothesis/
+junit*.xml
+*.log
+
+# ==============================================================================
+# Local configuration, secrets and environment
+# ==============================================================================
+.env
+.env.*
+!.env.example
+*.local.toml
+configs/local.toml
+
+# ==============================================================================
+# Model, dataset and experiment artifacts
+# ==============================================================================
+# Weights, checkpoints, tokenizers and dataset shards are large and reproducible
+# from recorded configuration. They are never committed by default; the artifact
+# policy is recorded in docs/internal/engineering/artifact-policy.md.
+#
+# Every entry here is anchored with a leading slash. A pattern without a separator
+# matches at any depth, so a bare `models/` would also ignore `src/chakaso/models/`
+# — which is exactly what happened when this file was first written, and is why
+# tests/test_repository_hygiene.py fails if anything under src/ is ignored.
+/checkpoints/
+/models/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.gguf
+*.h5
+*.msgpack
+*.model
+
+# Local experiment outputs and caches
+/experiments/**/outputs/
+/experiments/**/runs/
+# Everything under /data/ is a prepared, reproducible artifact: corpus snapshots built from tracked
+# text, packed token streams, tokenizers and checkpoints. The manifest that pins them is committed;
+# the bytes are not (docs/internal/engineering/artifact-policy.md).
+/data/
+/data/raw/
+/data/processed/
+/data/cache/
+/.cache/
+/wandb/
+/mlruns/
+/lightning_logs/
+
+# ==============================================================================
+# Editors and operating systems
+# ==============================================================================
+.idea/
+.vscode/
+!.vscode/extensions.json
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==============================================================================
+# Agent scratch space
+# ==============================================================================
+# Local, transient working notes. Durable agent context belongs in docs/agent/.
+.scratch/
