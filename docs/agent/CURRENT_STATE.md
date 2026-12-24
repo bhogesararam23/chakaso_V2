@@ -20,7 +20,8 @@ unchanged.
 * **Run, not measured:** one native training run on this repository's own Markdown
   ([`../v2/first-native-run.md`](../v2/first-native-run.md)). It is a smoke run with no record written before it, so it
   is not an experiment result and is not counted in the census below.
-* **Landed, not yet read back from a runner:** the `native` CI job (build, test, v1 parity, conversion).
+* **Read back green from the runner:** the `native` CI job (build, test, v1 parity, conversion) and every v1 job,
+  run [`51675020358`](https://github.com/bhogesararam23/chakaso_V2/actions/runs/51675020358) at `db09915`.
 * **Not done:** batched multi-sequence decode, bf16/int8 weights, prefix sharing, and
   a matched measurement of grouped-query attention's loss cost.
 

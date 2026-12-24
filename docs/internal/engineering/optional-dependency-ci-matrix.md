@@ -62,8 +62,9 @@ Why this shape and not more:
 - **`native` is the v2 core's gate, not a tier** ([ADR-0054](../../decisions/ADR-0054-native-core-rust-and-cpp.md)).
   It builds the Rust/C++ crates with portable flags, so which code is tested does not depend on the runner's
   CPU, runs their tests, then holds the native runtime to v1's own torch decoder, sampler and tokenizer. It
-  needs `model-path`'s extras for that. It was added on 2026-12-25 in `bhogesararam23/chakaso_V2` and **no
-  run of it had been read back when this line was written**; the table above records only v1's runs.
+  needs `model-path`'s extras for that. It was added on 2026-12-25 in `bhogesararam23/chakaso_V2` and read back **green on its
+  first run**, [`51675020358`](https://github.com/bhogesararam23/chakaso_V2/actions/runs/51675020358) at `db09915`,
+  where every v1 job (core, train, model path, windows) was green as well. The table above records v1's runs.
 - **Nothing is allowed to fail quietly.** No `continue-on-error`, no `|| true`, no marker that deselects a
   real test. `pytest -m 'not network'` is already the default in `pyproject.toml`, so these jobs run the
   documented commands, not a weaker subset of them.
