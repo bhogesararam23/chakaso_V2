@@ -64,7 +64,9 @@ Why this shape and not more:
   CPU, runs their tests, then holds the native runtime to v1's own torch decoder, sampler and tokenizer. It
   needs `model-path`'s extras for that. It was added on 2026-12-25 in `bhogesararam23/chakaso_V2` and read back **green on its
   first run**, [`51675020358`](https://github.com/bhogesararam23/chakaso_V2/actions/runs/51675020358) at `db09915`,
-  where every v1 job (core, train, model path, windows) was green as well. The table above records v1's runs.
+  where every v1 job (core, train, model path, windows) was green as well. The second pass (runtime GEMM dispatch) was green
+  again in [`51679593555`](https://github.com/bhogesararam23/chakaso_V2/actions/runs/51679593555) at `bc9b198`; that
+  runner was an Intel Xeon 6975P-C, and its `hw` step reported the `avx512` GEMM build selected. The table above records v1's runs.
 - **Nothing is allowed to fail quietly.** No `continue-on-error`, no `|| true`, no marker that deselects a
   real test. `pytest -m 'not network'` is already the default in `pyproject.toml`, so these jobs run the
   documented commands, not a weaker subset of them.

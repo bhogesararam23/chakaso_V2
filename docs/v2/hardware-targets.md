@@ -135,6 +135,9 @@ Xeon 6 or EPYC socket, ~300 on an M4 Max (304). Run `chakaso-rs kv-plan --model-
    (`CHAKASO_ISA` forces one). A portable build (`CHAKASO_PORTABLE=1`) therefore no longer gives up AVX-512 on
    Xeon and EPYC servers. Measured single-thread on this host: generic 16.5–20.5, AVX2 45.6–54.6, AVX-512
    55.6–64.2 GFLOP/s. Every build is tested against the float64 reference.
+   On GitHub's runner (run [`51679593555`](https://github.com/bhogesararam23/chakaso_V2/actions/runs/51679593555), an
+   Intel Xeon 6975P-C reporting AVX-512 and AMX) the portable CI build selected `avx512` as well, and its tests
+   passed.
 2. **Host detection (Implemented).** `chakaso-rs hw` and `chakaso_native.host_info()` report the vendor, the
    brand, AVX-512 subsets, AVX512-BF16/FP16, AMX (from CPUID leaf 7), NEON/SVE/SVE2/BF16/I8MM on Arm, cores,
    memory and the selected GEMM build.
