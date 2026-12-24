@@ -35,7 +35,7 @@ tokenizer and parallelism around them are Rust, and Python remains the library a
 | --- | --- | --- |
 | Kernels | Blocked GEMM, causal attention (forward and backward), paged decode attention in float32 and int8, RMSNorm, GELU, rotary positions, fused cross-entropy, AdamW. C++17 behind one C header. | Implemented |
 | Model and training | The v1 rotary decoder with a hand-written backward pass, AdamW with v1's schedules, document-boundary masking, resumable training. Rust, parallel with rayon. | Implemented |
-| Tokenizer | Byte-level BPE fitting and encoding that produce the same files and identifiers as v1's Python tokenizer | Implemented |
+| Tokenizer | Byte-level BPE fitting and encoding that give the same identifiers and vocabulary fingerprints as v1's Python tokenizer, and read and write v1's vocabulary files | Implemented |
 | Inference | A fixed pool of 16-token KV-cache blocks, optional int8 storage, grouped-query attention, and v1's sampling rules with CPython's random number generator | Implemented |
 | Model format | A safetensors directory under v1's tensor names, a converter from v1 checkpoints, standard-library readers in Python | Implemented |
 | CPU support | One binary that picks AVX-512, AVX2 or a baseline build of the GEMM at run time, plus host detection | Implemented |

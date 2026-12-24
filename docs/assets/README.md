@@ -38,7 +38,7 @@ no frame was shortened.
 | --- | --- | --- |
 | `train.*` | `chakaso-rs train` with the `small` preset for 120 steps on this repository's Markdown | 4 vCPU Xeon, 2026-12-25 |
 | `generate.*` | two `chakaso-rs generate` calls on the model from [the first native run](../v2/first-native-run.md) | same |
-| `hardware.*` | `chakaso-rs hw` (filtered with `grep`) and `chakaso-rs kv-plan --device gpu` | same |
+| `hardware.*` | `chakaso-rs hw` (filtered with `grep`) and `chakaso-rs kv-plan --device gpu`. Both finish within 50 ms, so the GIF has a single frame. | same |
 
 The recordings ran in a scratch directory where `corpus`, `model` and `vocab.json` are symbolic links to
 `data/corpus-repo-text`, `data/runs/repo-text-gqa/best` and that run's vocabulary, which keeps the command lines

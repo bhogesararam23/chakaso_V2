@@ -127,7 +127,9 @@ def render(
             draw.text((pad, pad + row * cell_h), line, font=font, fill=colour)
         return image
 
-    frames.append((snapshot(), 0.8))
+    if prompt:
+        # The prompt line is on screen before any output: show it briefly, as a terminal would.
+        frames.append((snapshot(), 0.8))
     # Coalesce output that arrives within one 50 ms frame, as a terminal would display it.
     groups: list[tuple[float, str]] = []
     for at, _, text in events:
