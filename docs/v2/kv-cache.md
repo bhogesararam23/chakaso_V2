@@ -46,6 +46,14 @@ position at a time, against the positions before it.
 and the native runtime with this cache, produce the same 40-token seeded continuation (temperature 0.8,
 top-k 50).
 
+## Rules from the hardware study
+
+[`hardware-targets.md`](hardware-targets.md): the `[block_tokens][head_dim]` block per (layer, kv head) is the
+layout every target wants. It gives coalesced warp loads on NVIDIA and AMD GPUs, whole bursts on HBM and LPDDR,
+and whole cache lines on CPUs. Decode is bandwidth-bound everywhere, so grouped-query attention and a narrower
+cache are the first levers on every device. A future FP8 cache must record its encoding (E4M3 OCP on NVIDIA and
+CDNA 4, FNUZ on CDNA 3), as int8 records its scale (ADR-0058).
+
 ## Not yet built
 
 Batched decode across sequences in one step, prefix sharing (two sequences referencing the same prompt blocks,

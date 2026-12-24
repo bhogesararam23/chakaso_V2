@@ -2,6 +2,12 @@
 
 Status: **Research** for the part figures and the porting phases; **Implemented** for the cache layout, the
 int8 cache, grouped-query attention and the planner (`chakaso-rs kv-plan`) that the numbers below come from.
+The GPUs, CPUs and other devices are studied in [`hardware-targets.md`](hardware-targets.md). The part figures
+below now live in [`configs/hardware/devices.json`](../../configs/hardware/devices.json), which the planner reads.
+
+*Correction, 2026-12-25 (second pass): the first planner counted the int8 cache's per-row scale twice
+(1 + 8/head_dim bytes per value instead of 1 + 4/head_dim). The int8 figures below are recomputed with the
+corrected planner.*
 
 The owner's direction for v2 is that the model should eventually run on hardware built around SK hynix memory,
 and that its key/value cache should be designed for that. This document studies the memory, derives what the
@@ -59,12 +65,12 @@ datasheet values for a specific SKU.
 
 | | float32 KV | int8 KV (+ scales) | weights (float32) |
 | --- | --- | --- | --- |
-| multi-head (v1 architecture) | 8.0 KiB / token, 2.00 MiB at 256 tokens | 2.5 KiB / token, 0.62 MiB | 13.02 MiB |
-| grouped-query, 2 kv heads (`reference-gqa`) | 2.0 KiB / token | 0.62 KiB / token | 11.52 MiB |
+| multi-head (v1 architecture) | 8.0 KiB / token, 2.00 MiB at 256 tokens | 2.25 KiB / token, 0.56 MiB | 13.02 MiB |
+| grouped-query, 2 kv heads (`reference-gqa`) | 2.0 KiB / token | 0.56 KiB / token | 11.52 MiB |
 
 At this size the weights dominate a token's traffic (13 MiB against at most 2 MiB of cache). The whole model
 fits in one GDDR6-AiM chip, and a CPU's last-level cache holds it. The bandwidth ceiling at batch 1 is ~86,000
-tok/s on one HBM3E stack and ~4,500 tok/s on one AiM chip. These are planning bounds that ignore compute and
+tok/s on one HBM3E stack and ~4,500 tok/s on one AiM chip (float32 weights, int8 cache). These are planning bounds that ignore compute and
 controller efficiency, not predictions.
 
 **The same rules at a size worth building hardware for** (a hypothetical 0.87 B-parameter configuration: 24
@@ -74,13 +80,13 @@ layers, d = 2048, 16 heads of width 128, 4 kv heads, context 8,192; **not a mode
 | --- | --- | --- |
 | KV, float32 | 96 KiB | 768 MiB |
 | KV, bf16 | 48 KiB | 384 MiB |
-| KV, int8 + scales | 25.5 KiB | 204 MiB |
+| KV, int8 + scales | 24.8 KiB | 198 MiB |
 | weights, float32 / bf16 | — | 3.32 GiB / 1.66 GiB |
 
 Here the cache at full context is 6–23% of the weight bytes, and it grows linearly with context and batch. At
 batch 32 the float32 cache (24 GiB) passes the weights and decides how many sequences fit in one 36 GB HBM3E
-stack. Grouped-query attention (4x here) and int8 (another ~3.8x) are therefore the difference between ~5 and ~160
-concurrent sequences per stack.
+stack. Grouped-query attention (4x here) and int8 (another ~3.9x) are therefore the difference between ~11 sequences
+(16 kv heads, float32 cache, float32 weights) and ~178 (4 kv heads, int8 cache, bf16 weights) per stack.
 
 ## 4. How the implemented cache maps onto the memory
 
@@ -95,7 +101,7 @@ concurrent sequences per stack.
 * **A fixed pool reserved up front, with a free list.** This matches a device with a fixed carve-out and no
   allocator; exhaustion is reported, never grown.
 * **int8 with one float32 scale per (position, head)** dequantizes inside the decode kernel's dot product. On
-  AiM-class hardware it maps to integer MAC units; on HBM it divides the bytes per token by ~3.8.
+  AiM-class hardware it maps to integer MAC units; on HBM it divides the bytes per token by ~3.9 at head width 128 (3.6 at width 32).
 
 ## 5. Porting plan
 

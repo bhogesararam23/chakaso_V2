@@ -14,7 +14,9 @@ Decisions: [ADR-0054](../decisions/ADR-0054-native-core-rust-and-cpp.md) (langua
 
 ```text
 Cargo.toml                         workspace
-native/crates/chakaso-kernels/     C++17 kernels (cpp/, include/chakaso_kernels.h) + safe Rust wrappers
+native/crates/chakaso-kernels/     C++17 kernels (cpp/, include/chakaso_kernels.h) + safe Rust wrappers;
+                                   cpp/gemm_kernel.inc built per ISA (gemm_avx512/avx2/generic.cpp), gemm.cpp dispatches
+configs/hardware/devices.json      the device catalog the planner reads (GPUs, CPUs, SoCs, TPUs, memory parts)
 native/crates/chakaso-tokenizer/   byte-level BPE: pre-tokenizers, fitting, encoding, the v1 artifact format
 native/crates/chakaso-core/        config, weights, forward/backward, AdamW, paged KV cache, inference,
                                    sampling, safetensors checkpoints, packing, the training loop
@@ -39,6 +41,7 @@ scripts/convert_v1_checkpoint.py   v1 .pt decoder artifact -> v2 model directory
 | `training/subword.py` (both pre-tokenizers, fitting, encode/decode, incremental decode, checksum, fingerprint) | `chakaso-tokenizer` | **Implemented**; byte-identical artifacts |
 | `models/decoding.py` `TokenSelector`, `truncate_prompt`; `models/nntransformer.py` generation run | `chakaso-core/sample.rs`, `infer.rs` | **Implemented**; CPython's Mersenne Twister ported so seeded draws match |
 | `training/nn_checkpoint.py` (`torch.save` artifact) | `chakaso-core/checkpoint.rs` (safetensors directory) + `scripts/convert_v1_checkpoint.py` | **Implemented**; the decoder family converts |
+| — (new in v2) | `chakaso-core/hardware.rs`: host detection, device catalog, roofline planner; runtime GEMM dispatch in the kernels | **Implemented** ([`hardware-targets.md`](hardware-targets.md), ADR-0058) |
 | `training/transformer.py` (learned positions, `nn.TransformerEncoderLayer`) | not ported | stays v1: its records (E2605–E2607) keep their format and runtime |
 | `training/model.py`, `tokenizer.py`, `loop.py` (984-parameter character toy, numpy) | not ported | stays v1 |
 | corpus manifests, snapshots, catalogue, archive, acquisition | not ported | stays Python by decision (ADR-0057) |

@@ -5,6 +5,14 @@ re-scan, the closure of K-034 and K-035 with [E2635](../../experiments/E2635/rec
 preregistration of [E2636](../../experiments/E2636/record.md). The
 blocks below are dated and kept as the context each result was read in; this first block is the newest.
 
+**Update, 2026-12-25 (second pass) — hardware targets.** Nothing here is a capability claim.
+
+* **Implemented:** runtime GEMM dispatch (AVX-512 / AVX2 / baseline, each tested), `chakaso-rs hw`, the device
+  catalog `configs/hardware/devices.json` and the roofline planner ([ADR-0058](../decisions/ADR-0058-runtime-cpu-dispatch-and-the-accelerator-backend-seam.md),
+  [`../v2/hardware-targets.md`](../v2/hardware-targets.md)).
+* **Planned, none started:** AMX-BF16 (this host has AMX), AVX512-BF16, SVE2/I8MM, CUDA and HIP backends. Research:
+  Metal/MLX, TPU via JAX.
+
 **Update, 2026-12-25 — v2: a native core, checked against v1.** Nothing here is a capability claim; K-001 stands
 unchanged.
 

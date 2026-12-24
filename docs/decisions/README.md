@@ -150,3 +150,4 @@ creates.
 | [ADR-0055](ADR-0055-safetensors-model-directory.md) | v2: a model is a safetensors directory under v1's tensor names, with the vocabulary beside it and an optional optimizer file | Accepted |
 | [ADR-0056](ADR-0056-grouped-query-attention-and-a-paged-quantizable-kv-cache.md) | v2: grouped-query attention is a configuration field (absent = v1), and the key/value cache is a fixed, paged, optionally int8 pool | Accepted |
 | [ADR-0057](ADR-0057-what-stays-in-python.md) | v2: provenance, research method and integration stay in Python; the seam is `chakaso.native` and the `chakaso_native` extension | Accepted |
+| [ADR-0058](ADR-0058-runtime-cpu-dispatch-and-the-accelerator-backend-seam.md) | v2: CPU kernels are built per instruction set and dispatched at run time; accelerator backends (CUDA, then HIP) join as libraries behind the same `ck_*` C ABI; devices are catalogued data; a quantized dtype names its encoding | Accepted |

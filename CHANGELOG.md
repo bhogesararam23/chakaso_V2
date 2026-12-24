@@ -12,6 +12,27 @@ capability is implemented or still planned.
 
 ## Unreleased
 
+### 2026-12-25 (second pass) — hardware targets: runtime CPU dispatch, host detection, a device catalog and a roofline planner
+
+**Added**
+
+- **A study of NVIDIA and AMD GPUs, Intel, AMD and Arm CPUs, Apple Silicon and TPUs**
+  ([`docs/v2/hardware-targets.md`](docs/v2/hardware-targets.md)): what bounds this model on each, what the kernels
+  must do there, and backend phases C0–T1 with exit measurements. Decision:
+  [ADR-0058](docs/decisions/ADR-0058-runtime-cpu-dispatch-and-the-accelerator-backend-seam.md).
+- **Runtime instruction-set dispatch.** The GEMM is built for AVX-512, AVX2+FMA and SSE2 and chosen per CPU, so a
+  portable binary keeps AVX-512 on Xeon and EPYC (17 → 62 GFLOP/s single-threaded on the measuring host). All three
+  builds are tested against the float64 reference.
+- **`chakaso-rs hw` / `chakaso_native.host_info()`**: CPU vendor, AVX-512 subsets, AVX512-BF16/FP16, AMX, NEON/SVE,
+  cores, memory, selected GEMM build. The measuring host turned out to have AMX.
+- **A sourced device catalog** (`configs/hardware/devices.json`, 20 devices with `confirmed` flags) and a
+  **roofline planner** (`chakaso-rs kv-plan --device ... --weights ... --kv ...`).
+
+**Fixed**
+
+- The first planner counted the int8 cache's scale twice. The int8 figures in `hardware-memory-plan.md` are
+  recomputed and the correction is noted there.
+
 ### 2026-12-25 — v2: the model's computation moves to a C++/Rust native core, checked against v1
 
 **Added**

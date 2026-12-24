@@ -47,7 +47,9 @@ chakaso-rs generate --model runs/r1/best --prompt "The model" --max-new-tokens 8
 chakaso-rs score    --model runs/r1/best --text-file held-out.txt
 chakaso-rs describe --model runs/r1/best
 chakaso-rs bench    --preset reference --batch-size 32
-chakaso-rs kv-plan  --preset reference-gqa --context 4096 --batch 8
+chakaso-rs kv-plan  --preset reference-gqa --context 4096 --batch 8 --weights bf16 --kv int8 --device gpu
+chakaso-rs kv-plan  --model-config cfg.json --device nvidia-h100-sxm --json   # one device, machine-readable
+chakaso-rs hw                                          # CPU extensions (AVX-512, AMX, SVE...), selected GEMM build
 chakaso-rs --threads 2 train ...                       # bound the worker pool
 ```
 
@@ -80,6 +82,13 @@ Checking the port against v1:
 ```bash
 python scripts/native_parity.py --work-dir data/parity --report data/parity/report.json
 ```
+
+## Instruction sets
+
+On x86-64 the GEMM is built for AVX-512, AVX2+FMA and SSE2 and chosen at run time, so `CHAKASO_PORTABLE=1`
+binaries still use AVX-512 on servers. `CHAKASO_ISA=generic|avx2|avx512` forces one (a CPU that lacks it keeps
+the automatic choice). MSVC builds have only the baseline. On AArch64 there is one build (NEON; `-march=native`
+unless portable).
 
 ## Profiling
 

@@ -13,9 +13,10 @@ is still here.
 | **Build, train, generate, Python bindings** | [`docs/v2/BUILDING.md`](docs/v2/BUILDING.md) |
 | **Measured speed on this host, against PyTorch** | [`docs/v2/PERFORMANCE.md`](docs/v2/PERFORMANCE.md) |
 | **The key/value cache** | [`docs/v2/kv-cache.md`](docs/v2/kv-cache.md) |
+| **NVIDIA / AMD GPUs, Intel / AMD / Arm CPUs, Apple, TPUs: the hardware study and backend phases** | [`docs/v2/hardware-targets.md`](docs/v2/hardware-targets.md) |
 | **SK hynix memory study and the hardware porting plan** | [`docs/v2/hardware-memory-plan.md`](docs/v2/hardware-memory-plan.md) |
 | **The first native training run** (a smoke run, not an experiment record) | [`docs/v2/first-native-run.md`](docs/v2/first-native-run.md) |
-| **Decisions** | [ADR-0054](docs/decisions/ADR-0054-native-core-rust-and-cpp.md) languages · [ADR-0055](docs/decisions/ADR-0055-safetensors-model-directory.md) model format · [ADR-0056](docs/decisions/ADR-0056-grouped-query-attention-and-a-paged-quantizable-kv-cache.md) KV cache · [ADR-0057](docs/decisions/ADR-0057-what-stays-in-python.md) the Python boundary |
+| **Decisions** | [ADR-0054](docs/decisions/ADR-0054-native-core-rust-and-cpp.md) languages · [ADR-0055](docs/decisions/ADR-0055-safetensors-model-directory.md) model format · [ADR-0056](docs/decisions/ADR-0056-grouped-query-attention-and-a-paged-quantizable-kv-cache.md) KV cache · [ADR-0057](docs/decisions/ADR-0057-what-stays-in-python.md) the Python boundary · [ADR-0058](docs/decisions/ADR-0058-runtime-cpu-dispatch-and-the-accelerator-backend-seam.md) CPU dispatch and accelerators |
 
 ```bash
 cargo build --release && cargo test --release

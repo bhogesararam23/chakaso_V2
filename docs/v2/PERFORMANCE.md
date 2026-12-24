@@ -20,6 +20,21 @@ random weights. Each row is three separate runs; ranges are min–max. Reproduce
 The first native training run (docs/v2/first-native-run.md) averaged **7,627 tok/s** over 1,000 steps at batch 32
 with 2 kv heads, evaluation included.
 
+## GEMM by instruction set (runtime dispatch, ADR-0058)
+
+Single thread, this host, `CHAKASO_ISA=<isa> cargo run --release -p chakaso-core --example gemm_single_thread`:
+
+| shape (M x N x K) | generic (SSE2) | avx2 + fma | avx512 |
+| --- | ---: | ---: | ---: |
+| 512 x 512 x 512 | 16.5 | 45.6 | 63.4 GFLOP/s |
+| 512 x 512 x 512, B transposed | 16.8 | 51.0 | 64.2 |
+| 2048 x 4096 x 256, B transposed (the head) | 17.2 | 54.6 | 62.5 |
+| 256 x 256 x 2048 (a weight gradient) | 20.5 | 46.8 | 55.6 |
+
+A portable binary used to be the generic column. It now picks the avx512 column on any Xeon or EPYC Zen 4/5, and
+avx2 on older x86. `chakaso-rs hw` says which was selected. This host also reports AMX-BF16/INT8 and
+AVX512-BF16/FP16, which no v2 kernel uses yet (hardware-targets.md, phase C1).
+
 ## Where the time goes, and what was done about it
 
 Profiled with `cargo run --release -p chakaso-core --example profile` and `CHAKASO_PROFILE=1`. In order of
