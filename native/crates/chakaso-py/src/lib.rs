@@ -163,11 +163,25 @@ fn build_info() -> String {
     chakaso_kernels::build_info()
 }
 
+/// This machine as the kernels see it (JSON): CPU extensions, cores, memory, the selected GEMM build.
+#[pyfunction]
+fn host_info() -> String {
+    serde_json::to_string(&chakaso_core::hardware::detect_host()).unwrap_or_default()
+}
+
+/// The committed device catalog (JSON), configs/hardware/devices.json.
+#[pyfunction]
+fn device_catalog() -> &'static str {
+    chakaso_core::hardware::BUILTIN_CATALOG
+}
+
 #[pymodule]
 fn chakaso_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Tokenizer>()?;
     m.add_class::<Model>()?;
     m.add_function(wrap_pyfunction!(build_info, m)?)?;
+    m.add_function(wrap_pyfunction!(host_info, m)?)?;
+    m.add_function(wrap_pyfunction!(device_catalog, m)?)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     Ok(())
 }

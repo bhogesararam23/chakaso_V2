@@ -137,6 +137,8 @@ mod ffi {
         pub fn ck_sum_squares(x: *const f32, n: i64) -> f64;
         pub fn ck_axpy(out: *mut f32, x: *const f32, alpha: f32, n: i64);
         pub fn ck_build_info() -> *const c_char;
+        pub fn ck_gemm_isa() -> *const c_char;
+        pub fn ck_gemm_set_isa(name: *const c_char) -> c_int;
     }
 }
 
@@ -549,6 +551,18 @@ pub fn axpy(out: &mut [f32], x: &[f32], alpha: f32) {
     unsafe { ffi::ck_axpy(out.as_mut_ptr(), x.as_ptr(), alpha, x.len() as i64) }
 }
 
+/// The per-ISA GEMM build in use ("avx512", "avx2" or "generic").
+pub fn gemm_isa() -> String {
+    unsafe { CStr::from_ptr(ffi::ck_gemm_isa()) }.to_string_lossy().into_owned()
+}
+
+/// Force a GEMM build for this process. Returns false, changing nothing, when the CPU cannot run it. The
+/// environment variable `CHAKASO_ISA` does the same at start-up.
+pub fn set_gemm_isa(name: &str) -> bool {
+    let Ok(c) = std::ffi::CString::new(name) else { return false };
+    unsafe { ffi::ck_gemm_set_isa(c.as_ptr()) == 1 }
+}
+
 /// The compiler flags the kernels were built with.
 pub fn build_info() -> String {
     unsafe { CStr::from_ptr(ffi::ck_build_info()) }.to_string_lossy().into_owned()
@@ -590,7 +604,27 @@ mod tests {
     }
 
     #[test]
+    fn every_gemm_build_this_cpu_runs_matches_naive() {
+        let mut tested = Vec::new();
+        for isa in ["generic", "avx2", "avx512"] {
+            if !set_gemm_isa(isa) {
+                continue;
+            }
+            assert_eq!(gemm_isa(), isa);
+            check_gemm_shapes();
+            tested.push(isa);
+        }
+        assert!(tested.contains(&"generic"));
+        assert!(!set_gemm_isa("not-an-isa"));
+        eprintln!("gemm builds tested: {tested:?}");
+    }
+
+    #[test]
     fn gemm_matches_naive_for_every_transpose_and_ragged_shape() {
+        check_gemm_shapes();
+    }
+
+    fn check_gemm_shapes() {
         let mut seed = 7u64;
         for &(m, n, k) in &[(1, 5, 3), (3, 17, 9), (7, 33, 300), (13, 2100, 40), (64, 64, 64), (2, 70, 513)] {
             for &(ta, tb) in &[(false, false), (false, true), (true, false), (true, true)] {

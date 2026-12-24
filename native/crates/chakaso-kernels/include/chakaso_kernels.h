@@ -23,6 +23,11 @@ extern "C" {
 void ck_gemm(int trans_a, int trans_b, int64_t m, int64_t n, int64_t k, float alpha, const float* a,
              int64_t lda, const float* b, int64_t ldb, float beta, float* c, int64_t ldc);
 
+// Which per-ISA GEMM build ck_gemm uses ("avx512", "avx2" or "generic"), selecting it if none is yet.
+const char* ck_gemm_isa(void);
+// Force a GEMM build; returns 0 (and changes nothing) when this CPU or binary cannot run it.
+int ck_gemm_set_isa(const char* name);
+
 // RMSNorm over rows of width d: out = x * rsqrt(mean(x^2) + eps) * w. Stores the per-row reciprocal.
 void ck_rmsnorm_forward(const float* x, const float* w, float* out, float* rstd, int64_t rows, int64_t d,
                         float eps);

@@ -1,92 +1,84 @@
-//! The memory planner: what a configuration needs, and what one memory part could hold and stream.
+//! `chakaso-rs kv-plan`: a configuration's weight and cache bytes, and its roofline on every catalogued device.
 //!
-//! Decode at batch size 1 reads every weight and every cached key/value once per token, so the ceiling on
-//! tokens per second is `bandwidth / (weight bytes + KV bytes at that context)`. That ceiling ignores
-//! compute, refresh, bank conflicts and controller efficiency — real parts reach some fraction of it — so it
-//! is a planning bound, not a prediction. Part figures are in docs/v2/hardware-memory-plan.md with their
-//! sources; `confirmed = false` marks a figure that is a vendor preview or not found in a primary source.
+//! Decode reads every weight once per step and every cached key/value once per sequence per step; the ceiling
+//! is the slower of moving those bytes and doing the arithmetic. These are planning bounds, not predictions:
+//! real kernels reach a fraction of either peak. Devices and their sources: configs/hardware/devices.json,
+//! docs/v2/hardware-targets.md.
 
+use chakaso_core::hardware::{roofline, Catalog, Precision};
 use chakaso_core::DecoderConfig;
 
-pub struct Part {
-    pub name: &'static str,
-    pub capacity_gib: f64,
-    pub bandwidth_gbs: f64,
-    pub confirmed: bool,
+pub struct PlanArgs<'a> {
+    pub context: usize,
+    pub batch: usize,
+    pub weights: &'a str,
+    pub kv: &'a str,
+    pub device: Option<&'a str>,
+    pub json: bool,
 }
 
-pub const PARTS: &[Part] = &[
-    Part {
-        name: "SK hynix HBM3E 12-Hi stack (1024-bit, 9.6 Gb/s)",
-        capacity_gib: 36.0,
-        bandwidth_gbs: 1228.8,
-        confirmed: true,
-    },
-    Part {
-        name: "SK hynix HBM4 12-Hi stack (2048-bit, 8 Gb/s JEDEC)",
-        capacity_gib: 36.0,
-        bandwidth_gbs: 2048.0,
-        confirmed: true,
-    },
-    Part {
-        name: "SK hynix HBM4E 12-Hi sample (2048-bit, 16 Gb/s)",
-        capacity_gib: 48.0,
-        bandwidth_gbs: 4096.0,
-        confirmed: false,
-    },
-    Part {
-        name: "SK hynix GDDR6-AiM chip (x32, 16 Gb/s, PIM)",
-        capacity_gib: 1.0,
-        bandwidth_gbs: 64.0,
-        confirmed: true,
-    },
-    Part {
-        name: "SK hynix LPDDR5T package (x64, 9.6 Gb/s)",
-        capacity_gib: 16.0,
-        bandwidth_gbs: 76.8,
-        confirmed: false,
-    },
-    Part { name: "SK hynix CXL CMM-DDR5 module", capacity_gib: 128.0, bandwidth_gbs: 64.0, confirmed: false },
-];
-
-pub fn print(c: &DecoderConfig, context: usize, batch: usize) {
-    let weights = c.parameter_count() as f64;
+pub fn print(c: &DecoderConfig, catalog: &Catalog, a: &PlanArgs) -> Result<(), Box<dyn std::error::Error>> {
+    let p = Precision::parse(a.weights, a.kv, c.head_dim())?;
+    let devices: Vec<_> = catalog
+        .devices
+        .iter()
+        .filter(|d| {
+            a.device
+                .is_none_or(|sel| sel == "all" || d.id == sel || d.kind == sel || d.vendor.eq_ignore_ascii_case(sel))
+        })
+        .collect();
+    if devices.is_empty() {
+        return Err(format!("no catalogued device matches {:?}", a.device).into());
+    }
+    let rows: Vec<_> = devices.iter().map(|d| (d, roofline(c, d, a.context, a.batch, p))).collect();
+    if a.json {
+        let out: Vec<_> = rows.iter().map(|(d, r)| serde_json::json!({"device": d, "roofline": r})).collect();
+        println!(
+            "{}",
+            serde_json::to_string_pretty(
+                &serde_json::json!({"config": c, "context": a.context, "batch": a.batch, "precision": p, "devices": out})
+            )?
+        );
+        return Ok(());
+    }
     println!(
-        "configuration: {} parameters, {} layers, {} heads / {} kv heads, head width {}",
+        "{} parameters, {} layers, {} heads / {} kv heads of width {}; context {}, batch {}; weights {}, kv {}",
         c.parameter_count(),
         c.num_layers,
         c.num_heads,
         c.kv_heads(),
-        c.head_dim()
+        c.head_dim(),
+        a.context,
+        a.batch,
+        a.weights,
+        a.kv
     );
-    println!("context {context}, batch {batch}\n");
-    println!("{:<10} {:>14} {:>16} {:>18}", "dtype", "weights", "KV per token", "KV at context x batch");
-    let rows = [("f32", 4.0, 4.0), ("bf16", 2.0, 2.0), ("int8 kv", 4.0, 1.0 + 8.0 / c.head_dim() as f64)];
-    for (name, wb, kb) in rows {
-        let kv_tok = c.kv_bytes_per_token(kb);
+    let r0 = &rows[0].1;
+    println!(
+        "weights {:.2} MiB; KV {:.1} KiB per token, {:.2} MiB per sequence, {:.2} MiB for the batch\n",
+        r0.weight_bytes / 1048576.0,
+        c.kv_bytes_per_token(p.kv_bytes) / 1024.0,
+        r0.kv_bytes_per_sequence / 1048576.0,
+        r0.kv_bytes_per_sequence * a.batch as f64 / 1048576.0
+    );
+    println!(
+        "{:<56} {:>8} {:>9} {:>5} {:>13} {:>10} {:>12} {:>10}",
+        "device", "GiB", "GB/s", "fits", "decode tok/s", "bound", "prefill tok/s", "seqs fit"
+    );
+    for (d, r) in rows {
         println!(
-            "{:<10} {:>11.2} MiB {:>12.1} KiB {:>15.2} MiB",
-            name,
-            weights * wb / 1048576.0,
-            kv_tok / 1024.0,
-            kv_tok * (context * batch) as f64 / 1048576.0
+            "{:<56} {:>8.0} {:>9.0} {:>5} {:>13.0} {:>10} {:>12} {:>10.0}{}",
+            d.name,
+            d.memory_gib,
+            d.bandwidth_gbs,
+            if r.fits { "yes" } else { "no" },
+            r.decode_tokens_per_second,
+            r.decode_bound,
+            r.prefill_tokens_per_second.map_or("-".to_string(), |x| format!("{x:.0}")),
+            r.sequences_fit,
+            if d.confirmed { "" } else { "  (unconfirmed)" }
         );
     }
-    println!("\nbandwidth ceiling for batch-1 decode at the full context (weights f32, KV int8):");
-    let per_token = weights * 4.0 + c.kv_bytes_per_token(1.0 + 8.0 / c.head_dim() as f64) * context as f64;
-    let kv_seq = c.kv_bytes_per_token(1.0 + 8.0 / c.head_dim() as f64) * context as f64;
-    println!("{:<52} {:>9} {:>10} {:>14} {:>9}", "part", "GiB", "GB/s", "tok/s ceiling", "seqs fit");
-    for p in PARTS {
-        let tps = p.bandwidth_gbs * 1e9 / per_token;
-        let fit = ((p.capacity_gib * 1073741824.0 - weights * 4.0) / kv_seq).max(0.0);
-        println!(
-            "{:<52} {:>9.1} {:>10.1} {:>14.0} {:>9.0}{}",
-            p.name,
-            p.capacity_gib,
-            p.bandwidth_gbs,
-            tps,
-            fit,
-            if p.confirmed { "" } else { "  (unconfirmed figure)" }
-        );
-    }
+    println!("\nbounds ignore kernel efficiency; '-' = no dense BF16 figure catalogued; compute uses BF16 even for fp8 weights");
+    Ok(())
 }

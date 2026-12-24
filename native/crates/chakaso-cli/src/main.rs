@@ -12,6 +12,7 @@ use std::path::PathBuf;
 
 use chakaso_core::checkpoint::{load_model, read_safetensors, write_safetensors};
 use chakaso_core::data::{load_documents, pack, split};
+use chakaso_core::hardware::{detect_host, Catalog};
 use chakaso_core::kvcache::KvDtype;
 use chakaso_core::optim::{OptimConfig, Schedule};
 use chakaso_core::sample::GenerationParams;
@@ -192,7 +193,8 @@ enum Command {
         #[arg(long, default_value_t = 3)]
         train_steps: usize,
     },
-    /// KV-cache and weight memory for a configuration, against SK hynix memory parts.
+    /// Weight and KV-cache bytes for a configuration, and its decode/prefill roofline on catalogued devices
+    /// (NVIDIA and AMD GPUs, TPUs, Apple SoCs, Intel/AMD/Arm server CPUs, SK hynix memory parts).
     KvPlan {
         #[arg(long, value_enum, default_value_t = Preset::Reference)]
         preset: Preset,
@@ -202,7 +204,24 @@ enum Command {
         context: usize,
         #[arg(long, default_value_t = 1)]
         batch: usize,
+        /// Weight precision: f32, bf16, fp8 or int8.
+        #[arg(long, default_value = "bf16")]
+        weights: String,
+        /// Cache precision: f32, bf16 or int8.
+        #[arg(long, default_value = "int8")]
+        kv: String,
+        /// A device id, a kind (gpu, cpu, soc, accelerator, memory), a vendor, or "all".
+        #[arg(long)]
+        device: Option<String>,
+        /// Another catalog in the configs/hardware/devices.json format.
+        #[arg(long)]
+        catalog: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
     },
+    /// This machine as the kernels see it: CPU vendor and extensions (AVX-512, AMX, SVE...), cores, memory,
+    /// and the GEMM build selected at run time.
+    Hw,
     /// Parity hook: load a model directory and a batch (safetensors: input_ids, targets as F32), write
     /// `loss` and every gradient to `--out`. Used by scripts/native_parity.py against torch autograd.
     DebugGrads {
@@ -444,13 +463,22 @@ fn run(command: Command) -> Result<(), Box<dyn std::error::Error>> {
             );
         }
         Command::Bench { preset, batch_size, train_steps } => bench::run(preset.config(4096), batch_size, train_steps)?,
-        Command::KvPlan { preset, model_config, context, batch } => {
+        Command::KvPlan { preset, model_config, context, batch, weights, kv, device, catalog, json } => {
             let c = match model_config {
                 Some(p) => DecoderConfig::from_json(&std::fs::read_to_string(p)?)?,
                 None => preset.config(4096),
             };
-            plan::print(&c, context, batch);
+            let catalog = match catalog {
+                Some(p) => Catalog::from_json(&std::fs::read_to_string(p)?)?,
+                None => Catalog::builtin(),
+            };
+            plan::print(
+                &c,
+                &catalog,
+                &plan::PlanArgs { context, batch, weights: &weights, kv: &kv, device: device.as_deref(), json },
+            )?;
         }
+        Command::Hw => println!("{}", serde_json::to_string_pretty(&detect_host())?),
         Command::DebugGrads { model, batch, out } => {
             let dir = load_model(&model)?;
             let st = read_safetensors(&batch)?;

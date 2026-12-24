@@ -8,12 +8,14 @@
 //! * [`sample`] — `TokenSelector` semantics, CPython's RNG.
 //! * [`optim`] — AdamW and the learning-rate schedules.
 //! * [`checkpoint`] — safetensors model directories.
+//! * [`hardware`] — host detection, the device catalog and the roofline planner.
 //! * [`data`] / [`train`] — corpus packing and the training loop.
 
 pub mod checkpoint;
 pub mod config;
 pub mod data;
 pub mod error;
+pub mod hardware;
 pub mod infer;
 pub mod kvcache;
 pub mod model;
