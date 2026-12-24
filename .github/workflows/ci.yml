@@ -190,3 +190,36 @@ jobs:
           chakaso experiment model --help
           chakaso experiment study --help
           chakaso model inspect --help
+
+  # v2: the native core (ADR-0054). Portable flags, so the runner's CPU does not decide which code is tested; then
+  # the parity check against v1's own torch decoder, sampler and tokenizer, which is the correctness bar for it.
+  native:
+    name: native core + v1 parity
+    runs-on: ubuntu-latest
+    env:
+      CHAKASO_PORTABLE: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Build
+        run: cargo build --release --workspace --exclude chakaso-py
+
+      - name: Test
+        run: cargo test --release --workspace --exclude chakaso-py
+
+      - name: Install the model path
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,train,nn]" --extra-index-url https://download.pytorch.org/whl/cpu
+
+      - name: Parity with v1
+        run: python scripts/native_parity.py --work-dir data/parity
+
+      - name: v1 artifact conversion
+        run: python scripts/convert_v1_checkpoint.py --self-check

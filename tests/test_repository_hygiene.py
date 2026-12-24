@@ -708,6 +708,9 @@ def test_the_shipped_workflow_installs_exactly_the_documented_tiers() -> None:
     `windows` is not a fourth tier — nothing in the package declares a Windows-only extra. It is
     `model-path`'s extras on the other platform, so it belongs in this table: a job that installs a set the
     package does not declare is exactly the defect this test exists to catch, whatever runner it runs on.
+
+    `native` (v2, ADR-0054) is not a tier either: it builds the Rust/C++ core and runs the parity check against
+    v1's torch decoder, which needs `model-path`'s extras.
     """
     package = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     tiers = {
@@ -715,6 +718,7 @@ def test_the_shipped_workflow_installs_exactly_the_documented_tiers() -> None:
         "train": ["dev", "train"],
         "model-path": ["dev", "train", "nn"],
         "windows": ["dev", "train", "nn"],
+        "native": ["dev", "train", "nn"],
     }
     jobs = _workflow_jobs()
     assert jobs, "the shipped workflow carries no job bodies to read"

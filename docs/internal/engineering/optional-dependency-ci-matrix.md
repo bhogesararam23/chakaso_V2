@@ -30,6 +30,7 @@ does not exist at all.
 | `train` | 3.11, 3.12, 3.13 | `.[dev,train]` | `pytest`, `mypy src` |
 | `model-path` | 3.11, 3.13 | `.[dev,train,nn]` from the CPU wheel index | `pytest`, `mypy --config-file configs/mypy-model-path.toml` |
 | `windows` | 3.13 | `.[dev,train,nn]` from PyPI | `ruff format --check .`, `ruff check .`, `mypy --config-file configs/mypy-model-path.toml`, `pytest`, checkpoint-recovery and seed-study-recovery selections, entry-point smoke |
+| `native` (v2) | 3.13 | stable Rust, then `.[dev,train,nn]` from the CPU wheel index | `cargo build --release` and `cargo test --release` with `CHAKASO_PORTABLE=1`, `scripts/native_parity.py`, `scripts/convert_v1_checkpoint.py --self-check` |
 
 Why this shape and not more:
 
@@ -58,6 +59,11 @@ Why this shape and not more:
   page, and the torch wheel PyPI gives a Windows interpreter — none of which a Linux job can see fail.
   It gets its own named steps for checkpoint restoration and seed-study recovery so a Windows-only defect in
   either arrives as a line a reader can act on rather than as the tail of a full-suite block.
+- **`native` is the v2 core's gate, not a tier** ([ADR-0054](../../decisions/ADR-0054-native-core-rust-and-cpp.md)).
+  It builds the Rust/C++ crates with portable flags, so which code is tested does not depend on the runner's
+  CPU, runs their tests, then holds the native runtime to v1's own torch decoder, sampler and tokenizer. It
+  needs `model-path`'s extras for that. It was added on 2026-12-25 in `bhogesararam23/chakaso_V2` and **no
+  run of it had been read back when this line was written**; the table above records only v1's runs.
 - **Nothing is allowed to fail quietly.** No `continue-on-error`, no `|| true`, no marker that deselects a
   real test. `pytest -m 'not network'` is already the default in `pyproject.toml`, so these jobs run the
   documented commands, not a weaker subset of them.
@@ -67,7 +73,7 @@ Why this shape and not more:
 Five tests in [`tests/test_repository_hygiene.py`](../../../tests/test_repository_hygiene.py) read the shipped
 file rather than a copy of it:
 
-- the jobs are exactly `checks`, `train`, `model-path`, `windows`, and each installs exactly the extras its
+- the jobs are exactly `checks`, `train`, `model-path`, `windows`, `native`, and each installs exactly the extras its
   name claims, checked against `pyproject.toml` so a renamed extra fails loudly;
 - every `run: python -m …` command in `checks` is one that `AGENTS.md` and `CONTRIBUTING.md` tell a
   contributor to run, which is what stops CI from quietly becoming a weaker contract;
