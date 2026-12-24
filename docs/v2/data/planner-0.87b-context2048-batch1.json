@@ -1,0 +1,607 @@
+{
+  "batch": 1,
+  "config": {
+    "context_length": 8192,
+    "d_model": 2048,
+    "dropout": 0.0,
+    "feedforward_dim": 5632,
+    "initialization_std": 0.02,
+    "num_heads": 16,
+    "num_kv_heads": 4,
+    "num_layers": 24,
+    "rope_theta": 10000.0,
+    "tie_embeddings": true,
+    "vocab_size": 32000
+  },
+  "context": 2048,
+  "devices": [
+    {
+      "device": {
+        "bandwidth_gbs": 3350.0,
+        "confirmed": true,
+        "dense_bf16_tflops": 989.0,
+        "dense_fp8_tflops": 1979.0,
+        "id": "nvidia-h100-sxm",
+        "kind": "gpu",
+        "matrix_unit": "4th-gen Tensor Cores",
+        "memory_gib": 80.0,
+        "name": "H100 SXM (Hopper)",
+        "notes": null,
+        "programming": "CUDA",
+        "sources": [
+          "https://fal.ai/learn/serverless/nvidia-b200-price",
+          "https://blog.prompt20.com/posts/nvidia-datacenter-gpus/"
+        ],
+        "vendor": "NVIDIA"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 1867.1705026174188,
+        "device": "nvidia-h100-sxm",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": 508854.61779278284,
+        "sequences_fit": 1621.382970328283,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 4800.0,
+        "confirmed": true,
+        "dense_bf16_tflops": 989.0,
+        "dense_fp8_tflops": 1979.0,
+        "id": "nvidia-h200",
+        "kind": "gpu",
+        "matrix_unit": "4th-gen Tensor Cores",
+        "memory_gib": 141.0,
+        "name": "H200 (Hopper, HBM3e)",
+        "notes": null,
+        "programming": "CUDA",
+        "sources": [
+          "https://fal.ai/learn/serverless/nvidia-b200-price",
+          "https://www.orcarouter.ai/blog/h200-benchmarks"
+        ],
+        "vendor": "NVIDIA"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 2675.3487798697342,
+        "device": "nvidia-h200",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": 508854.61779278284,
+        "sequences_fit": 2883.2819602272725,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 8000.0,
+        "confirmed": false,
+        "dense_bf16_tflops": 2250.0,
+        "dense_fp8_tflops": 4500.0,
+        "id": "nvidia-b200",
+        "kind": "gpu",
+        "matrix_unit": "5th-gen Tensor Cores (FP4/FP6/FP8)",
+        "memory_gib": 180.0,
+        "name": "B200 (Blackwell)",
+        "notes": "capacity listed as 180 GB and as 192 GB; bandwidth as 8 and 7.7 TB/s",
+        "programming": "CUDA",
+        "sources": [
+          "https://www.orcarouter.ai/blog/b200-benchmarks",
+          "https://www.civo.com/blog/comparing-nvidia-b200-and-h100"
+        ],
+        "vendor": "NVIDIA"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 4458.914633116224,
+        "device": "nvidia-b200",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": 1157657.1183354512,
+        "sequences_fit": 3690.0698390151515,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 8000.0,
+        "confirmed": false,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "nvidia-b300",
+        "kind": "gpu",
+        "matrix_unit": "5th-gen Tensor Cores",
+        "memory_gib": 288.0,
+        "name": "B300 (Blackwell Ultra)",
+        "notes": "compute figures conflict between sources (BF16 2,250 vs 3,500; FP8 4,500 vs 7,000)",
+        "programming": "CUDA",
+        "sources": [
+          "https://blog.prompt20.com/posts/nvidia-datacenter-gpus/",
+          "https://www.spheron.network/blog/nvidia-b200-complete-guide/"
+        ],
+        "vendor": "NVIDIA"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 4458.914633116224,
+        "device": "nvidia-b300",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 5924.25165719697,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 1792.0,
+        "confirmed": true,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "nvidia-rtx-5090",
+        "kind": "gpu",
+        "matrix_unit": "5th-gen Tensor Cores",
+        "memory_gib": 32.0,
+        "name": "GeForce RTX 5090 (Blackwell, GDDR7)",
+        "notes": null,
+        "programming": "CUDA",
+        "sources": [
+          "https://www.techpowerup.com/gpu-specs/geforce-rtx-5090.c4216"
+        ],
+        "vendor": "NVIDIA"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 998.796877818034,
+        "device": "nvidia-rtx-5090",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 628.4132733585859,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 5300.0,
+        "confirmed": true,
+        "dense_bf16_tflops": 1307.0,
+        "dense_fp8_tflops": 2615.0,
+        "id": "amd-mi300x",
+        "kind": "gpu",
+        "matrix_unit": "Matrix Cores",
+        "memory_gib": 192.0,
+        "name": "Instinct MI300X (CDNA 3)",
+        "notes": "FP8 is the FNUZ variant",
+        "programming": "ROCm / HIP",
+        "sources": [
+          "https://rocm.docs.amd.com/en/latest/how-to/rocm-for-ai/inference-optimization/workload.html",
+          "https://pantheon.run/learn/amd-instinct-mi300x-specs"
+        ],
+        "vendor": "AMD"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 2954.030944439498,
+        "device": "amd-mi300x",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": 672470.1571841933,
+        "sequences_fit": 3938.312263257576,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 6000.0,
+        "confirmed": true,
+        "dense_bf16_tflops": 1307.0,
+        "dense_fp8_tflops": 2615.0,
+        "id": "amd-mi325x",
+        "kind": "gpu",
+        "matrix_unit": "Matrix Cores",
+        "memory_gib": 256.0,
+        "name": "Instinct MI325X (CDNA 3)",
+        "notes": null,
+        "programming": "ROCm / HIP",
+        "sources": [
+          "https://pantheon.run/learn/amd-instinct-mi325x-specs"
+        ],
+        "vendor": "AMD"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 3344.1859748371676,
+        "device": "amd-mi325x",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": 672470.1571841933,
+        "sequences_fit": 5262.271859217171,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 8000.0,
+        "confirmed": false,
+        "dense_bf16_tflops": 2500.0,
+        "dense_fp8_tflops": 5000.0,
+        "id": "amd-mi355x",
+        "kind": "gpu",
+        "matrix_unit": "Matrix Cores (FP4/FP6/FP8, OCP FP8)",
+        "memory_gib": 288.0,
+        "name": "Instinct MI355X (CDNA 4)",
+        "notes": "BF16 listed as 2.3 and 2.5 PF",
+        "programming": "ROCm / HIP",
+        "sources": [
+          "https://themodelpress.com/explainers/amd-mi355x",
+          "https://www.aquanode.io/blog/amd-mi355x-guide"
+        ],
+        "vendor": "AMD"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 4458.914633116224,
+        "device": "amd-mi355x",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": 1286285.6870393904,
+        "sequences_fit": 5924.25165719697,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 7370.0,
+        "confirmed": true,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "google-tpu7x-ironwood",
+        "kind": "accelerator",
+        "matrix_unit": "MXU systolic arrays",
+        "memory_gib": 192.0,
+        "name": "TPU7x Ironwood",
+        "notes": null,
+        "programming": "XLA (JAX / PyTorch-XLA)",
+        "sources": [
+          "https://blog.google/innovation-and-ai/infrastructure-and-cloud/google-cloud/ironwood-tpu-age-of-inference/"
+        ],
+        "vendor": "Google"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 4107.775105758321,
+        "device": "google-tpu7x-ironwood",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 3938.312263257576,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 546.0,
+        "confirmed": true,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "apple-m4-max",
+        "kind": "soc",
+        "matrix_unit": "GPU + Neural Engine; CPU matrix extensions",
+        "memory_gib": 128.0,
+        "name": "M4 Max (40-core GPU, unified memory)",
+        "notes": null,
+        "programming": "Metal / MLX",
+        "sources": [
+          "https://support.apple.com/en-us/122211"
+        ],
+        "vendor": "Apple"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 304.3209237101822,
+        "device": "apple-m4-max",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 2614.3526672979797,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 819.0,
+        "confirmed": true,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "apple-m3-ultra",
+        "kind": "soc",
+        "matrix_unit": "GPU + Neural Engine",
+        "memory_gib": 512.0,
+        "name": "M3 Ultra (unified memory)",
+        "notes": null,
+        "programming": "Metal / MLX",
+        "sources": [
+          "https://support.apple.com/en-us/122211"
+        ],
+        "vendor": "Apple"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 456.4813855652734,
+        "device": "apple-m3-ultra",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 10558.110243055555,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 614.0,
+        "confirmed": false,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "intel-xeon-6980p",
+        "kind": "cpu",
+        "matrix_unit": "AMX (BF16, INT8) + AVX-512",
+        "memory_gib": 3072.0,
+        "name": "Xeon 6980P (Granite Rapids, 128 P-cores), one socket",
+        "notes": "12-channel DDR5-6400 theoretical peak; MRDIMM-8800 is higher; channel counts disagree between secondary sources",
+        "programming": "C++/Rust: AVX-512, AMX tiles, oneDNN",
+        "sources": [
+          "https://vrlatech.com/intel-xeon-6-vs-amd-epyc-9005-turin-for-ai-servers/",
+          "https://chipsandcheese.com/p/a-look-into-intel-xeon-6s-memory/comments"
+        ],
+        "vendor": "Intel"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 342.22169809167013,
+        "device": "intel-xeon-6980p",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 63516.49408143939,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 576.0,
+        "confirmed": false,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "amd-epyc-9965",
+        "kind": "cpu",
+        "matrix_unit": "AVX-512 (incl. BF16, VNNI)",
+        "memory_gib": 6144.0,
+        "name": "EPYC 9965 (Turin Dense, Zen 5c, 192 cores), one socket",
+        "notes": "12-channel DDR5-6000 theoretical peak",
+        "programming": "C++/Rust: AVX-512",
+        "sources": [
+          "https://vrlatech.com/intel-xeon-6-vs-amd-epyc-9005-turin-for-ai-servers/"
+        ],
+        "vendor": "AMD"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 321.0418535843681,
+        "device": "amd-epyc-9965",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 127066.5546875,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 536.7,
+        "confirmed": true,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "aws-graviton4",
+        "kind": "cpu",
+        "matrix_unit": "SVE2 (128-bit), BF16, I8MM",
+        "memory_gib": 1536.0,
+        "name": "Graviton4 (96 cores), one socket",
+        "notes": "socket peak; one core measured 37 GB/s",
+        "programming": "C++/Rust: NEON/SVE2",
+        "sources": [
+          "https://dev.to/aws-builders/characterize-the-aws-graviton-memory-subsystem-using-asct-4e24",
+          "https://www.nextplatform.com/compute/2023/11/28/aws-adopts-arm-v2-cores-for-expansive-graviton4-server-cpu/1653397"
+        ],
+        "vendor": "AWS (Arm Neoverse V2)"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 299.1374354491847,
+        "device": "aws-graviton4",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 31741.463778409092,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 1228.8,
+        "confirmed": true,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "skhynix-hbm3e-12hi",
+        "kind": "memory",
+        "matrix_unit": null,
+        "memory_gib": 36.0,
+        "name": "HBM3E 12-Hi stack (1024-bit, 9.6 Gb/s)",
+        "notes": null,
+        "programming": null,
+        "sources": [
+          "https://maily.so/semiinsight/posts/3jrkl673z51"
+        ],
+        "vendor": "SK hynix"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 684.889287646652,
+        "device": "skhynix-hbm3e-12hi",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 711.1607481060606,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 2048.0,
+        "confirmed": true,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "skhynix-hbm4-12hi",
+        "kind": "memory",
+        "matrix_unit": null,
+        "memory_gib": 36.0,
+        "name": "HBM4 12-Hi stack (2048-bit, 8 Gb/s JEDEC)",
+        "notes": null,
+        "programming": null,
+        "sources": [
+          "https://heise.de/-10643852"
+        ],
+        "vendor": "SK hynix"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 1141.4821460777532,
+        "device": "skhynix-hbm4-12hi",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 711.1607481060606,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 4096.0,
+        "confirmed": false,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "skhynix-hbm4e-12hi",
+        "kind": "memory",
+        "matrix_unit": null,
+        "memory_gib": 48.0,
+        "name": "HBM4E 12-Hi sample (2048-bit, 16 Gb/s)",
+        "notes": null,
+        "programming": null,
+        "sources": [
+          "https://www.storagereview.com/pl/news/sk-hynix-ships-12-high-hbm4e-samples-16gbps-per-pin-and-48gb-stacks"
+        ],
+        "vendor": "SK hynix"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 2282.9642921555064,
+        "device": "skhynix-hbm4e-12hi",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 959.4031723484849,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 64.0,
+        "confirmed": true,
+        "dense_bf16_tflops": 1.0,
+        "dense_fp8_tflops": null,
+        "id": "skhynix-gddr6-aim",
+        "kind": "memory",
+        "matrix_unit": "per-bank MAC units (GEMV)",
+        "memory_gib": 1.0,
+        "name": "GDDR6-AiM chip (x32, 16 Gb/s, processing in memory)",
+        "notes": null,
+        "programming": "AiMX SDK",
+        "sources": [
+          "https://www.hc2024.hotchips.org/assets/program/conference/day1/11_HC2024.SKhynix.GuhyunKim.rev920240822.pdf"
+        ],
+        "vendor": "SK hynix"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 35.67131706492979,
+        "device": "skhynix-gddr6-aim",
+        "fits": false,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": 514.5142748157562,
+        "sequences_fit": 0.0,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 76.8,
+        "confirmed": false,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "skhynix-lpddr5t",
+        "kind": "memory",
+        "matrix_unit": null,
+        "memory_gib": 16.0,
+        "name": "LPDDR5T package (x64, 9.6 Gb/s)",
+        "notes": null,
+        "programming": null,
+        "sources": [],
+        "vendor": "SK hynix"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 42.80558047791575,
+        "device": "skhynix-lpddr5t",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 297.4233743686869,
+        "weight_bytes": 1742254080.0
+      }
+    },
+    {
+      "device": {
+        "bandwidth_gbs": 64.0,
+        "confirmed": false,
+        "dense_bf16_tflops": null,
+        "dense_fp8_tflops": null,
+        "id": "skhynix-cxl-cmm-ddr5",
+        "kind": "memory",
+        "matrix_unit": null,
+        "memory_gib": 128.0,
+        "name": "CXL memory module CMM-DDR5",
+        "notes": null,
+        "programming": null,
+        "sources": [],
+        "vendor": "SK hynix"
+      },
+      "roofline": {
+        "decode_bound": "bandwidth",
+        "decode_tokens_per_second": 35.67131706492979,
+        "device": "skhynix-cxl-cmm-ddr5",
+        "fits": true,
+        "kv_bytes_per_sequence": 51904512.0,
+        "prefill_tokens_per_second": null,
+        "sequences_fit": 2614.3526672979797,
+        "weight_bytes": 1742254080.0
+      }
+    }
+  ],
+  "precision": {
+    "kv_bytes": 1.03125,
+    "weight_bytes": 2.0
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "steps": 1000,
+  "parameter_count": 3020544,
+  "threads": 4,
+  "kernels": "chakaso-kernels C++17 -O3 -ffp-contract=fast -march=native",
+  "seconds": 1074.030861635,
+  "tokens_per_second": 7627.341348021691,
+  "train_examples": 3007,
+  "validation_examples": 276,
+  "initial_validation": {
+    "step": 0,
+    "loss_nats": 8.342859930250848,
+    "bits_per_token": 12.036202648204142,
+    "bits_per_character": 3.5104522426442406,
+    "positions": 70656
+  },
+  "best_validation": {
+    "step": 1000,
+    "loss_nats": 3.5203926047589684,
+    "bits_per_token": 5.078852952867945,
+    "bits_per_character": 1.4812870188020455,
+    "positions": 70656
+  },
+  "final_validation": {
+    "step": 1000,
+    "loss_nats": 3.5203926047589684,
+    "bits_per_token": 5.078852952867945,
+    "bits_per_character": 1.4812870188020455,
+    "positions": 70656
+  },
+  "evaluations": [
+    {
+      "step": 0,
+      "loss_nats": 8.342859930250848,
+      "bits_per_token": 12.036202648204142,
+      "bits_per_character": 3.5104522426442406,
+      "positions": 70656
+    },
+    {
+      "step": 100,
+      "loss_nats": 5.290545278710509,
+      "bits_per_token": 7.63264343719417,
+      "bits_per_character": 2.2261199029745407,
+      "positions": 70656
+    },
+    {
+      "step": 200,
+      "loss_nats": 4.4479122787303655,
+      "bits_per_token": 6.416980986833427,
+      "bits_per_character": 1.8715624815103886,
+      "positions": 70656
+    },
+    {
+      "step": 300,
+      "loss_nats": 4.08638931133482,
+      "bits_per_token": 5.895413594604411,
+      "bits_per_character": 1.7194432894981435,
+      "positions": 70656
+    },
+    {
+      "step": 400,
+      "loss_nats": 3.8679551255931752,
+      "bits_per_token": 5.580279678074322,
+      "bits_per_character": 1.627532028417692,
+      "positions": 70656
+    },
+    {
+      "step": 500,
+      "loss_nats": 3.727965503750666,
+      "bits_per_token": 5.378317344866212,
+      "bits_per_character": 1.5686281410154759,
+      "positions": 70656
+    },
+    {
+      "step": 600,
+      "loss_nats": 3.636572429837042,
+      "bits_per_token": 5.246465010359429,
+      "bits_per_character": 1.5301723807648557,
+      "positions": 70656
+    },
+    {
+      "step": 700,
+      "loss_nats": 3.5791325190961083,
+      "bits_per_token": 5.163596735984378,
+      "bits_per_character": 1.506003203149077,
+      "positions": 70656
+    },
+    {
+      "step": 800,
+      "loss_nats": 3.5461112984737038,
+      "bits_per_token": 5.115957184748336,
+      "bits_per_character": 1.4921087570049616,
+      "positions": 70656
+    },
+    {
+      "step": 900,
+      "loss_nats": 3.5294574270586243,
+      "bits_per_token": 5.091930727046198,
+      "bits_per_character": 1.485101253493391,
+      "positions": 70656
+    },
+    {
+      "step": 1000,
+      "loss_nats": 3.5203926047589684,
+      "bits_per_token": 5.078852952867945,
+      "bits_per_character": 1.4812870188020455,
+      "positions": 70656
+    }
+  ],
+  "final_train_loss": 3.1378620857600223
+}

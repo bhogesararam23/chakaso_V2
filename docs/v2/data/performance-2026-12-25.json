@@ -1,0 +1,16 @@
+{
+  "about": "Raw measurements behind docs/v2/PERFORMANCE.md and the charts in docs/assets/charts. One host: Linux VM, 4 vCPU Intel Xeon @ 2.10 GHz (AVX-512, AMX), 2026-12-25. Native = chakaso-rs bench (4 threads); PyTorch = scripts/bench_torch_reference.py (torch 2.16.0+cpu, 4 threads). Reference configuration, random weights, batch 32 x 256 for training, batch 1 for decode/prefill.",
+  "training_tokens_per_second": {"native": [6624, 5946, 6289, 6165], "pytorch": [8506, 8885, 10775, 10404]},
+  "decode_tokens_per_second": {"native_f32_cache": [630, 631, 650], "native_int8_cache": [584, 689, 632], "pytorch": [386, 502, 551]},
+  "prefill_tokens_per_second": {"native": [8330, 9608, 7963], "pytorch": [10790, 13187, 14939]},
+  "tokenizer_seconds": {
+    "encode_868420_characters": {"native_including_process_start": 0.0588, "python_v1": 0.7331},
+    "fit_1024_identifiers": {"native_including_process_start": 0.2614, "python_v1": 1.9671}
+  },
+  "gemm_single_thread_gflops": {
+    "shapes": ["512x512x512", "512x512x512, B transposed", "2048x4096x256, B transposed", "256x256x2048"],
+    "generic": [16.5, 16.8, 17.2, 20.5],
+    "avx2": [45.6, 51.0, 54.6, 46.8],
+    "avx512": [63.4, 64.2, 62.5, 55.6]
+  }
+}

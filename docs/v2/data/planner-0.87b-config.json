@@ -1,0 +1,1 @@
+{"vocab_size":32000,"context_length":8192,"d_model":2048,"num_layers":24,"num_heads":16,"feedforward_dim":5632,"num_kv_heads":4}

@@ -1,0 +1,32 @@
+{
+  "model": {
+    "vocab_size": 4096,
+    "context_length": 256,
+    "d_model": 256,
+    "num_layers": 4,
+    "num_heads": 8,
+    "feedforward_dim": 640,
+    "dropout": 0.0,
+    "tie_embeddings": true,
+    "initialization_std": 0.02,
+    "rope_theta": 10000.0,
+    "num_kv_heads": 2
+  },
+  "optim": {
+    "learning_rate": 0.0006,
+    "weight_decay": 0.01,
+    "warmup_steps": 100,
+    "max_steps": 1000,
+    "schedule": "cosine",
+    "decay_to": 0.1,
+    "gradient_clip_norm": 1.0,
+    "weight_decay_excludes_vectors": false
+  },
+  "batch_size": 32,
+  "grad_accum": 1,
+  "eval_every": 100,
+  "max_eval_batches": null,
+  "seed": 7,
+  "document_masking": true,
+  "log_every": 20
+}
