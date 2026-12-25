@@ -9,6 +9,7 @@ works out which of their ideas are worth taking into Chakaso v2. It continues
 | Document | Contents |
 | --- | --- |
 | [01-survey.md](01-survey.md) | The models: size, sparsity, licence, and the architecture fields their configuration files declare |
+| [02-attention-and-kv-cache.md](02-attention-and-kv-cache.md) | The six ways current models shrink the KV cache, how sparse and linear attention work, cache sharing and looped layers |
 
 Further documents on attention and KV caches, other architecture changes, training methods and the Chakaso
 design are added to this table as they are written.
