@@ -139,6 +139,28 @@ mod ffi {
         pub fn ck_build_info() -> *const c_char;
         pub fn ck_gemm_isa() -> *const c_char;
         pub fn ck_gemm_set_isa(name: *const c_char) -> c_int;
+        pub fn ck_gemm_set_precision(name: *const c_char) -> c_int;
+        pub fn ck_gemm_precision() -> *const c_char;
+        pub fn ck_bf16_amx_available() -> c_int;
+        pub fn ck_gemm_bf16_active() -> c_int;
+    }
+    #[cfg(chakaso_amx)]
+    extern "C" {
+        pub fn ck_amx_packed_b_len(n: i64, k: i64) -> i64;
+        pub fn ck_amx_pack_b(tb: c_int, n: i64, k: i64, b: *const f32, ldb: i64, out: *mut u16, begin: i64, end: i64);
+        pub fn ck_gemm_amx_bf16_packed(
+            ta: c_int,
+            m: i64,
+            n: i64,
+            k: i64,
+            alpha: f32,
+            a: *const f32,
+            lda: i64,
+            bp: *const u16,
+            beta: f32,
+            c: *mut f32,
+            ldc: i64,
+        );
     }
 }
 
@@ -563,6 +585,128 @@ pub fn set_gemm_isa(name: &str) -> bool {
     unsafe { ffi::ck_gemm_set_isa(c.as_ptr()) == 1 }
 }
 
+/// Set the GEMM precision for this process: "fp32" (the default) or "bf16" (bfloat16 inputs, float32
+/// accumulation, on AMX; ADR-0059). Returns false, changing nothing, when "bf16" cannot run here. The
+/// environment variable `CHAKASO_GEMM_PRECISION=bf16` does the same at start-up.
+pub fn set_gemm_precision(name: &str) -> bool {
+    let Ok(c) = std::ffi::CString::new(name) else { return false };
+    unsafe { ffi::ck_gemm_set_precision(c.as_ptr()) == 1 }
+}
+
+/// The precision ck_gemm uses: "fp32" or "bf16-amx".
+pub fn gemm_precision() -> String {
+    unsafe { CStr::from_ptr(ffi::ck_gemm_precision()) }.to_string_lossy().into_owned()
+}
+
+/// Whether this CPU has AMX-BF16 and the OS granted the process tile state.
+pub fn bf16_amx_available() -> bool {
+    unsafe { ffi::ck_bf16_amx_available() == 1 }
+}
+
+/// Whether ck_gemm currently routes eligible multiplies to the AMX bf16 kernel.
+pub fn bf16_active() -> bool {
+    unsafe { ffi::ck_gemm_bf16_active() == 1 }
+}
+
+/// The smallest shape the AMX path takes: below it AMX tiles are mostly padding and float32 is used.
+pub fn amx_eligible(m: usize, n: usize, k: usize) -> bool {
+    m >= 16 && n >= 16 && k >= 32
+}
+
+/// op(B) converted to bfloat16 and packed into AMX tiles, shared by every row block of one multiply.
+pub struct AmxPackedB {
+    data: Vec<u16>,
+    n: usize,
+    k: usize,
+}
+
+#[cfg(chakaso_amx)]
+impl AmxPackedB {
+    /// An empty buffer for op(B) of k x n; fill it with [`AmxPackedB::pack_columns_raw`].
+    pub fn with_shape(n: usize, k: usize) -> Self {
+        let len = unsafe { ffi::ck_amx_packed_b_len(n as i64, k as i64) } as usize;
+        Self { data: vec![0; len], n, k }
+    }
+
+    /// Columns padded to the tile width; ranges passed to `pack_columns_raw` should cover `0..padded_n()`.
+    pub fn padded_n(&self) -> usize {
+        self.n.div_ceil(32) * 32
+    }
+
+    /// # Safety
+    /// `b` must be valid for op(B) of k x n at stride `ldb` (as [`gemm`] checks), `begin` a multiple of 16, and
+    /// concurrent calls must use disjoint `[begin, end)` ranges: each range writes only its own tiles.
+    pub unsafe fn pack_columns_raw(&self, b: Mat, begin: usize, end: usize) {
+        if b.trans {
+            need(b.data.len(), self.n, self.k, b.ld, "amx pack B^T")
+        } else {
+            need(b.data.len(), self.k, self.n, b.ld, "amx pack B")
+        }
+        assert!(begin % 16 == 0);
+        unsafe {
+            ffi::ck_amx_pack_b(
+                b.trans as c_int,
+                self.n as i64,
+                self.k as i64,
+                b.data.as_ptr(),
+                b.ld as i64,
+                self.data.as_ptr() as *mut u16,
+                begin as i64,
+                end as i64,
+            )
+        }
+    }
+
+    /// `C[m, n] = alpha * bf16(op(A)) * packed B + beta * C`.
+    pub fn gemm(&self, m: usize, alpha: f32, a: Mat, beta: f32, c: &mut [f32], ldc: usize) {
+        if a.trans {
+            need(a.data.len(), self.k, m, a.ld, "amx A^T")
+        } else {
+            need(a.data.len(), m, self.k, a.ld, "amx A")
+        }
+        need(c.len(), m, self.n, ldc, "amx C");
+        unsafe {
+            ffi::ck_gemm_amx_bf16_packed(
+                a.trans as c_int,
+                m as i64,
+                self.n as i64,
+                self.k as i64,
+                alpha,
+                a.data.as_ptr(),
+                a.ld as i64,
+                self.data.as_ptr(),
+                beta,
+                c.as_mut_ptr(),
+                ldc as i64,
+            )
+        }
+    }
+}
+
+#[cfg(not(chakaso_amx))]
+impl AmxPackedB {
+    pub fn with_shape(_n: usize, _k: usize) -> Self {
+        unreachable!("this build has no AMX kernel; bf16_active() is always false")
+    }
+    pub fn padded_n(&self) -> usize {
+        unreachable!()
+    }
+    /// # Safety
+    /// Never callable: this build has no AMX kernel.
+    pub unsafe fn pack_columns_raw(&self, _b: Mat, _begin: usize, _end: usize) {
+        unreachable!()
+    }
+    pub fn gemm(&self, _m: usize, _alpha: f32, _a: Mat, _beta: f32, _c: &mut [f32], _ldc: usize) {
+        unreachable!()
+    }
+}
+
+impl AmxPackedB {
+    pub fn shape(&self) -> (usize, usize) {
+        (self.n, self.k)
+    }
+}
+
 /// The compiler flags the kernels were built with.
 pub fn build_info() -> String {
     unsafe { CStr::from_ptr(ffi::ck_build_info()) }.to_string_lossy().into_owned()
@@ -603,8 +747,96 @@ mod tests {
         c
     }
 
+    /// GEMM tests change process-wide dispatch state (ISA, precision), so they run one at a time.
+    static GEMM_STATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn round_bf16(x: f32) -> f32 {
+        let bits = x.to_bits();
+        let rounded = bits.wrapping_add(0x7fff + ((bits >> 16) & 1)) & 0xffff_0000;
+        f32::from_bits(rounded)
+    }
+
+    struct Fp32OnDrop;
+    impl Drop for Fp32OnDrop {
+        fn drop(&mut self) {
+            assert!(set_gemm_precision("fp32"));
+        }
+    }
+
+    #[test]
+    fn bf16_amx_gemm_equals_the_product_of_bf16_rounded_inputs() {
+        let _lock = GEMM_STATE.lock().unwrap_or_else(|e| e.into_inner());
+        if !bf16_amx_available() {
+            assert!(!set_gemm_precision("bf16"), "bf16 must be refused without AMX");
+            eprintln!("AMX-BF16 not available here; refusal checked, kernel not exercised");
+            return;
+        }
+        assert!(set_gemm_precision("bf16"));
+        let _restore = Fp32OnDrop;
+        assert_eq!(gemm_precision(), "bf16-amx");
+        let mut seed = 23u64;
+        for &(m, n, k) in &[(16, 16, 32), (17, 33, 45), (64, 64, 64), (50, 130, 300), (300, 40, 513), (96, 4100, 256)] {
+            for &(ta, tb) in &[(false, false), (false, true), (true, false), (true, true)] {
+                for &(alpha, beta) in &[(1.0f32, 0.0f32), (0.5, 1.0), (1.0, 0.25)] {
+                    let a: Vec<f32> = (0..m * k).map(|_| lcg(&mut seed)).collect();
+                    let b: Vec<f32> = (0..k * n).map(|_| lcg(&mut seed)).collect();
+                    let c0: Vec<f32> = (0..m * n).map(|_| lcg(&mut seed)).collect();
+                    let lda = if ta { m } else { k };
+                    let ldb = if tb { k } else { n };
+                    let ar: Vec<f32> = a.iter().map(|&x| round_bf16(x)).collect();
+                    let br: Vec<f32> = b.iter().map(|&x| round_bf16(x)).collect();
+                    let product = naive(ta, tb, m, n, k, &ar, lda, &br, ldb);
+                    let magnitude = naive(
+                        ta,
+                        tb,
+                        m,
+                        n,
+                        k,
+                        &ar.iter().map(|x| x.abs()).collect::<Vec<_>>(),
+                        lda,
+                        &br.iter().map(|x| x.abs()).collect::<Vec<_>>(),
+                        ldb,
+                    );
+                    let mut got = c0.clone();
+                    gemm(
+                        m,
+                        n,
+                        k,
+                        alpha,
+                        Mat { data: &a, ld: lda, trans: ta },
+                        Mat { data: &b, ld: ldb, trans: tb },
+                        beta,
+                        &mut got,
+                        n,
+                    );
+                    for i in 0..m * n {
+                        let want = alpha as f64 * product[i] as f64 + beta as f64 * c0[i] as f64;
+                        // float32 accumulation of k exact bf16 x bf16 products: error bounded by k * eps * sum |a b|.
+                        let tol = k as f64 * 1.2e-7 * magnitude[i] as f64 + 1e-6;
+                        assert!(
+                            (got[i] as f64 - want).abs() <= tol,
+                            "{m}x{n}x{k} ta={ta} tb={tb} a={alpha} b={beta} [{i}]: {} vs {want}",
+                            got[i]
+                        );
+                    }
+                }
+            }
+        }
+        // Below the AMX thresholds the float32 kernels run, so the result is float32-exact again.
+        let (m, n, k) = (4, 64, 64);
+        let a: Vec<f32> = (0..m * k).map(|_| lcg(&mut seed)).collect();
+        let b: Vec<f32> = (0..k * n).map(|_| lcg(&mut seed)).collect();
+        let want = naive(false, true, m, n, k, &a, k, &b, k);
+        let mut got = vec![0.0f32; m * n];
+        gemm(m, n, k, 1.0, Mat::n(&a, k), Mat::t(&b, k), 0.0, &mut got, n);
+        for (x, y) in got.iter().zip(&want) {
+            assert!((x - y).abs() < 1e-5, "small-m fallback: {x} vs {y}");
+        }
+    }
+
     #[test]
     fn every_gemm_build_this_cpu_runs_matches_naive() {
+        let _lock = GEMM_STATE.lock().unwrap_or_else(|e| e.into_inner());
         let mut tested = Vec::new();
         for isa in ["generic", "avx2", "avx512"] {
             if !set_gemm_isa(isa) {
@@ -621,6 +853,7 @@ mod tests {
 
     #[test]
     fn gemm_matches_naive_for_every_transpose_and_ragged_shape() {
+        let _lock = GEMM_STATE.lock().unwrap_or_else(|e| e.into_inner());
         check_gemm_shapes();
     }
 

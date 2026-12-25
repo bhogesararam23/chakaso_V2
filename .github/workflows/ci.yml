@@ -226,3 +226,6 @@ jobs:
 
       - name: v1 artifact conversion
         run: python scripts/convert_v1_checkpoint.py --self-check
+
+      - name: bf16 on AMX against PyTorch (skips itself without AMX)
+        run: python scripts/bf16_accuracy.py

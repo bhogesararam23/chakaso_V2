@@ -175,12 +175,27 @@ fn device_catalog() -> &'static str {
     chakaso_core::hardware::BUILTIN_CATALOG
 }
 
+/// Set the matrix-multiply precision for this process: "fp32" or "bf16" (AMX only). Returns False, changing
+/// nothing, when it cannot run here.
+#[pyfunction]
+fn set_gemm_precision(name: &str) -> bool {
+    chakaso_kernels::set_gemm_precision(name)
+}
+
+/// The precision matrix multiplies use: "fp32" or "bf16-amx".
+#[pyfunction]
+fn gemm_precision() -> String {
+    chakaso_kernels::gemm_precision()
+}
+
 #[pymodule]
 fn chakaso_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Tokenizer>()?;
     m.add_class::<Model>()?;
     m.add_function(wrap_pyfunction!(build_info, m)?)?;
     m.add_function(wrap_pyfunction!(host_info, m)?)?;
+    m.add_function(wrap_pyfunction!(set_gemm_precision, m)?)?;
+    m.add_function(wrap_pyfunction!(gemm_precision, m)?)?;
     m.add_function(wrap_pyfunction!(device_catalog, m)?)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     Ok(())

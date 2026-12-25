@@ -51,6 +51,9 @@ inline bool allowed(const int32_t* segments, int64_t i, int64_t j) {
 
 }  // namespace
 
+// The multiplies here always run in float32 (ck_gemm_f32), whatever the GEMM precision: they are small (K is the
+// head width), AMX would mostly pad them, and the softmax keeps full-precision scores (ADR-0059).
+//
 // Rows are processed in blocks of kRowBlock queries; block [i0, i0+R) only needs keys [0, i0+R), so the
 // score and value GEMMs skip the masked upper triangle except inside the diagonal block. Each block is a
 // GEMM from gemm.cpp (single-threaded, like every kernel here).
@@ -64,7 +67,7 @@ extern "C" void ck_attention_forward(const float* q, int64_t q_stride, const flo
         const int64_t keys = i0 + rows;
         float* p = probs + i0 * t;
         // S = scale * Q[i0:i0+rows] K[0:keys]^T
-        ck_gemm(0, 1, rows, keys, hd, scale, q + i0 * q_stride, q_stride, k, kv_stride, 0.0f, p, t);
+        ck_gemm_f32(0, 1, rows, keys, hd, scale, q + i0 * q_stride, q_stride, k, kv_stride, 0.0f, p, t);
         for (int64_t r = 0; r < rows; ++r) {
             const int64_t i = i0 + r;
             float* row = p + r * t;
@@ -83,7 +86,7 @@ extern "C" void ck_attention_forward(const float* q, int64_t q_stride, const flo
             for (int64_t j = i + 1; j < t; ++j) row[j] = 0.0f;
         }
         // O[i0:i0+rows] = P[i0:i0+rows, 0:keys] V[0:keys]
-        ck_gemm(0, 0, rows, hd, keys, 1.0f, p, t, v, kv_stride, 0.0f, out + i0 * out_stride, out_stride);
+        ck_gemm_f32(0, 0, rows, hd, keys, 1.0f, p, t, v, kv_stride, 0.0f, out + i0 * out_stride, out_stride);
     }
 }
 
@@ -101,7 +104,7 @@ extern "C" void ck_attention_backward(const float* q, int64_t q_stride, const fl
         float* d = ds + i0 * t;
         const float* p = probs + i0 * t;
         // dP = dO V^T for this block of queries, then dS = P * (dP - rowsum(P * dP)).
-        ck_gemm(0, 1, rows, keys, hd, 1.0f, dout + i0 * dout_stride, dout_stride, v, kv_stride, 0.0f, d, t);
+        ck_gemm_f32(0, 1, rows, keys, hd, 1.0f, dout + i0 * dout_stride, dout_stride, v, kv_stride, 0.0f, d, t);
         for (int64_t r = 0; r < rows; ++r) {
             float* drow = d + r * t;
             const float* prow = p + r * t;
@@ -111,16 +114,16 @@ extern "C" void ck_attention_backward(const float* q, int64_t q_stride, const fl
             for (int64_t j = keys; j < t; ++j) drow[j] = 0.0f;
         }
         // dQ = scale * dS K
-        ck_gemm(0, 0, rows, hd, keys, scale, d, t, k, kv_stride, 0.0f, dq + i0 * q_stride, q_stride);
+        ck_gemm_f32(0, 0, rows, hd, keys, scale, d, t, k, kv_stride, 0.0f, dq + i0 * q_stride, q_stride);
     }
     for (int64_t j0 = 0; j0 < t; j0 += kRowBlock) {
         const int64_t cols = std::min(kRowBlock, t - j0);
         const int64_t queries = t - j0;  // only queries at or after j0 attend to these keys
         // dV[j0:j0+cols] += P[j0:t, j0:j0+cols]^T dO[j0:t]
-        ck_gemm(1, 0, cols, hd, queries, 1.0f, probs + j0 * t + j0, t, dout + j0 * dout_stride, dout_stride, 1.0f,
+        ck_gemm_f32(1, 0, cols, hd, queries, 1.0f, probs + j0 * t + j0, t, dout + j0 * dout_stride, dout_stride, 1.0f,
                 dv + j0 * kv_stride, kv_stride);
         // dK[j0:j0+cols] += scale * dS[j0:t, j0:j0+cols]^T Q[j0:t]
-        ck_gemm(1, 0, cols, hd, queries, scale, ds + j0 * t + j0, t, q + j0 * q_stride, q_stride, 1.0f,
+        ck_gemm_f32(1, 0, cols, hd, queries, scale, ds + j0 * t + j0, t, q + j0 * q_stride, q_stride, 1.0f,
                 dk + j0 * kv_stride, kv_stride);
     }
 }

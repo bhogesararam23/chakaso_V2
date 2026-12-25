@@ -5,7 +5,7 @@
 //! A matrix multiply below [`PARALLEL_FLOPS`] runs on the calling thread: the scheduling overhead would
 //! cost more than it saves.
 
-use chakaso_kernels::{gemm, gemm_raw, Mat};
+use chakaso_kernels::{amx_eligible, bf16_active, gemm, gemm_raw, AmxPackedB, Mat};
 use rayon::prelude::*;
 
 /// Below this many multiply-adds a GEMM is not worth distributing.
@@ -29,6 +29,10 @@ impl<T> SendPtr<T> {
 #[allow(clippy::too_many_arguments)]
 pub fn matmul(m: usize, n: usize, k: usize, alpha: f32, a: Mat, b: Mat, beta: f32, c: &mut [f32], ldc: usize) {
     let threads = rayon::current_num_threads();
+    if bf16_active() && amx_eligible(m, n, k) && m * n * k >= PARALLEL_FLOPS {
+        matmul_amx(m, n, k, alpha, a, b, beta, c, ldc, threads);
+        return;
+    }
     if threads <= 1 || m * n * k < PARALLEL_FLOPS {
         gemm(m, n, k, alpha, a, b, beta, c, ldc);
         return;
@@ -60,6 +64,38 @@ pub fn matmul(m: usize, n: usize, k: usize, alpha: f32, a: Mat, b: Mat, beta: f3
         unsafe {
             gemm_raw(a.trans, b.trans, m, nc, k, alpha, a.data.as_ptr(), a.ld, b_ptr, b.ld, beta, cptr.at(j0), ldc);
         }
+    });
+}
+
+/// The bf16 AMX path (ADR-0059): B is converted and packed once, in parallel over 32-column ranges, and the row
+/// blocks then share it. Packing per row block, as a plain `ck_gemm` call does, repeated that conversion once per
+/// thread chunk and cost most of AMX's advantage on the output head (docs/v2/PERFORMANCE.md).
+#[allow(clippy::too_many_arguments)]
+fn matmul_amx(
+    m: usize,
+    n: usize,
+    k: usize,
+    alpha: f32,
+    a: Mat,
+    b: Mat,
+    beta: f32,
+    c: &mut [f32],
+    ldc: usize,
+    threads: usize,
+) {
+    let packed = AmxPackedB::with_shape(n, k);
+    let groups = packed.padded_n() / 32;
+    let per = groups.div_ceil(threads * 2).max(1) * 32;
+    (0..packed.padded_n()).step_by(per).collect::<Vec<_>>().into_par_iter().for_each(|begin| {
+        // SAFETY: the ranges [begin, begin + per) are disjoint and start on multiples of 32.
+        unsafe { packed.pack_columns_raw(b, begin, begin + per) };
+    });
+    let rows = m.div_ceil(threads * 2).div_ceil(32).max(1) * 32;
+    c[..(m - 1) * ldc + n].par_chunks_mut(rows * ldc).enumerate().for_each(|(i, cc)| {
+        let r0 = i * rows;
+        let mr = rows.min(m - r0);
+        let a_sub = if a.trans { Mat { data: &a.data[r0..], ..a } } else { Mat { data: &a.data[r0 * a.ld..], ..a } };
+        packed.gemm(mr, alpha, a_sub, beta, cc, ldc);
     });
 }
 

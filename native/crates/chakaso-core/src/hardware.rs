@@ -158,6 +158,10 @@ pub struct HostInfo {
     /// Extensions the CPU reports. On x86-64 AMX also needs the OS to grant tile state (Linux 5.16+).
     pub features: Vec<&'static str>,
     pub gemm_isa: String,
+    /// Whether the AMX-BF16 GEMM can run: the CPU has it and the OS granted tile state (ADR-0059).
+    pub bf16_amx_available: bool,
+    /// The precision matrix multiplies currently use: "fp32" or "bf16-amx".
+    pub gemm_precision: String,
     pub kernels: String,
 }
 
@@ -172,6 +176,8 @@ pub fn detect_host() -> HostInfo {
         memory_gib: memory_gib(),
         features,
         gemm_isa: chakaso_kernels::gemm_isa(),
+        bf16_amx_available: chakaso_kernels::bf16_amx_available(),
+        gemm_precision: chakaso_kernels::gemm_precision(),
         kernels: chakaso_kernels::build_info(),
     }
 }

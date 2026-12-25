@@ -82,6 +82,7 @@ pub fn run(config: DecoderConfig, batch_size: usize, steps: usize) -> Result<(),
         serde_json::to_string_pretty(&json!({
             "threads": rayon::current_num_threads(),
             "kernels": chakaso_kernels::build_info(),
+        "gemm_precision": chakaso_kernels::gemm_precision(),
             "parameters": config.parameter_count(),
             "batch": [batch_size, t],
             "gemm": gemm,

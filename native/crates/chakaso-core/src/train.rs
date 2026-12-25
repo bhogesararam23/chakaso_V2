@@ -37,6 +37,13 @@ pub struct TrainConfig {
     pub seed: u64,
     pub document_masking: bool,
     pub log_every: u64,
+    /// "fp32" (default, bit-compatible with v1's numerics up to summation order) or "bf16" (AMX, ADR-0059).
+    #[serde(default = "default_precision")]
+    pub gemm_precision: String,
+}
+
+fn default_precision() -> String {
+    "fp32".into()
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -54,6 +61,8 @@ pub struct TrainReport {
     pub parameter_count: usize,
     pub threads: usize,
     pub kernels: String,
+    /// The precision the matrix multiplies actually ran in: "fp32" or "bf16-amx".
+    pub gemm_precision: String,
     pub seconds: f64,
     pub tokens_per_second: f64,
     pub train_examples: usize,
@@ -120,6 +129,12 @@ pub fn train(
     if train_data.context != cfg.model.context_length || val.context != cfg.model.context_length {
         return Err(CoreError::Config("packed context differs from the model's context_length".into()));
     }
+    if !chakaso_kernels::set_gemm_precision(&cfg.gemm_precision) {
+        return Err(CoreError::Config(format!(
+            "GEMM precision {:?} cannot run here (bf16 needs AMX-BF16 and OS tile permission)",
+            cfg.gemm_precision
+        )));
+    }
     std::fs::create_dir_all(out)?;
     let final_dir: PathBuf = out.join("final");
     let best_dir: PathBuf = out.join("best");
@@ -161,6 +176,7 @@ pub fn train(
     let tokens_per_step = cfg.batch_size * cfg.grad_accum * t;
     let mut extra = BTreeMap::new();
     extra.insert("trainer".into(), "chakaso-rs".into());
+    extra.insert("gemm_precision".into(), chakaso_kernels::gemm_precision());
 
     while opt.step < cfg.optim.max_steps {
         let step = opt.step;
@@ -218,6 +234,7 @@ pub fn train(
         parameter_count: cfg.model.parameter_count(),
         threads: rayon::current_num_threads(),
         kernels: chakaso_kernels::build_info(),
+        gemm_precision: chakaso_kernels::gemm_precision(),
         seconds,
         tokens_per_second: (steps_run as usize * tokens_per_step) as f64 / seconds.max(1e-9),
         train_examples: train_data.examples,

@@ -28,6 +28,27 @@ const char* ck_gemm_isa(void);
 // Force a GEMM build; returns 0 (and changes nothing) when this CPU or binary cannot run it.
 int ck_gemm_set_isa(const char* name);
 
+// GEMM precision (ADR-0059). "fp32" (default) or "bf16": bf16 inputs, float32 accumulation, on AMX. Returns 0,
+// changing nothing, for "bf16" when AMX is absent or the OS refuses tile state. CHAKASO_GEMM_PRECISION=bf16 sets it
+// at start-up.
+int ck_gemm_set_precision(const char* name);
+// "fp32" or "bf16-amx".
+const char* ck_gemm_precision(void);
+// 1 when this CPU has AMX-BF16 and the OS granted this process tile state.
+int ck_bf16_amx_available(void);
+// 1 when the bf16 precision is selected (so callers may pack B once and split rows; see ck_amx_pack_b).
+int ck_gemm_bf16_active(void);
+// The float32 GEMM whatever the precision setting (used by the attention kernels).
+void ck_gemm_f32(int trans_a, int trans_b, int64_t m, int64_t n, int64_t k, float alpha, const float* a,
+                 int64_t lda, const float* b, int64_t ldb, float beta, float* c, int64_t ldc);
+// AMX bf16 building blocks (x86-64 Linux builds with AMX support only). Length in uint16 of a packed op(B);
+// packing of columns [col_begin, col_end) (col_begin a multiple of 16); the multiply over a packed B.
+int64_t ck_amx_packed_b_len(int64_t n, int64_t k);
+void ck_amx_pack_b(int trans_b, int64_t n, int64_t k, const float* b, int64_t ldb, uint16_t* out, int64_t col_begin,
+                   int64_t col_end);
+void ck_gemm_amx_bf16_packed(int trans_a, int64_t m, int64_t n, int64_t k, float alpha, const float* a, int64_t lda,
+                             const uint16_t* bp, float beta, float* c, int64_t ldc);
+
 // RMSNorm over rows of width d: out = x * rsqrt(mean(x^2) + eps) * w. Stores the per-row reciprocal.
 void ck_rmsnorm_forward(const float* x, const float* w, float* out, float* rstd, int64_t rows, int64_t d,
                         float eps);

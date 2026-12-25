@@ -27,6 +27,10 @@ struct Cli {
     /// Worker threads (default: every core).
     #[arg(long, global = true)]
     threads: Option<usize>,
+    /// Matrix-multiply precision: fp32 (default) or bf16 (bfloat16 inputs, float32 accumulation, Intel AMX only;
+    /// ADR-0059). Applies to every command; `train` records it in its configuration, report and checkpoints.
+    #[arg(long, global = true)]
+    precision: Option<String>,
     #[command(subcommand)]
     command: Command,
 }
@@ -265,6 +269,12 @@ fn main() {
     if let Some(n) = cli.threads {
         rayon::ThreadPoolBuilder::new().num_threads(n).build_global().expect("thread pool");
     }
+    if let Some(p) = &cli.precision {
+        if !chakaso_kernels::set_gemm_precision(p) {
+            eprintln!("error: GEMM precision {p:?} cannot run here (bf16 needs AMX-BF16 and OS tile permission)");
+            std::process::exit(1);
+        }
+    }
     if let Err(e) = run(cli.command) {
         eprintln!("error: {e}");
         std::process::exit(1);
@@ -387,6 +397,7 @@ fn run(command: Command) -> Result<(), Box<dyn std::error::Error>> {
                 seed,
                 document_masking,
                 log_every,
+                gemm_precision: chakaso_kernels::gemm_precision().replace("-amx", ""),
             };
             let report = train(&cfg, &v, &train_pack, &val_pack, &out, resume)?;
             println!("{}", serde_json::to_string_pretty(&report)?);

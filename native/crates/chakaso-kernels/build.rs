@@ -30,8 +30,23 @@ fn main() {
         flags.push_str(" portable");
     }
     core.define("CK_HAVE_X86_VARIANTS", if x86_variants { "1" } else { "0" });
+    // AMX needs x86-64 Linux (the OS must grant tile state) and a compiler that knows the AMX intrinsics
+    // (GCC 11+, Clang 12+).
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let amx = x86_variants && target_os == "linux" && {
+        let probe = base();
+        probe.is_flag_supported("-mamx-tile").unwrap_or(false) && probe.is_flag_supported("-mamx-bf16").unwrap_or(false)
+    };
+    core.define("CK_HAVE_AMX", if amx { "1" } else { "0" });
+    println!("cargo::rustc-check-cfg=cfg(chakaso_amx)");
+    if amx {
+        println!("cargo:rustc-cfg=chakaso_amx");
+    }
     if x86_variants {
         flags.push_str("; gemm variants avx512, avx2, generic (runtime dispatch)");
+        if amx {
+            flags.push_str("; bf16 AMX gemm (opt-in)");
+        }
     } else {
         flags.push_str("; gemm variant generic");
     }
@@ -60,12 +75,18 @@ fn main() {
             .flag("-mfma");
         avx512.compile("chakaso_kernels_avx512");
     }
+    if amx {
+        let mut tiles = base();
+        tiles.file("cpp/gemm_amx.cpp").flag("-mamx-tile").flag("-mamx-bf16").flag("-mavx512f");
+        tiles.compile("chakaso_kernels_amx");
+    }
     for f in [
         "cpp/gemm.cpp",
         "cpp/gemm_kernel.inc",
         "cpp/gemm_generic.cpp",
         "cpp/gemm_avx2.cpp",
         "cpp/gemm_avx512.cpp",
+        "cpp/gemm_amx.cpp",
         "cpp/ops.cpp",
         "cpp/attention.cpp",
         "include/chakaso_kernels.h",

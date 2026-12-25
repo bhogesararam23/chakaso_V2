@@ -3,6 +3,11 @@
 // ck_gemm picks one of the per-ISA builds of gemm_kernel.inc the first time it is called: the widest the CPU
 // reports, or the one named by CHAKASO_ISA (generic, avx2, avx512) for testing and for pinning a measurement.
 // Results differ between ISAs only by float32 summation order.
+//
+// Precision is a separate, opt-in switch (ADR-0059). "fp32" (the default) always runs the selected float32 build.
+// "bf16" routes multiplies with m >= 16, n >= 16 and k >= 32 to the AMX kernel in gemm_amx.cpp, which rounds
+// inputs to bfloat16 and accumulates in float32; smaller ones, which AMX tiles would mostly pad, stay float32.
+// "bf16" is refused, changing nothing, where AMX is absent or the OS does not grant tile state.
 
 #include <atomic>
 #include <cstdlib>
@@ -21,6 +26,11 @@ extern "C" void ck_gemm_avx2(int, int, int64_t, int64_t, int64_t, float, const f
                              int64_t, float, float*, int64_t);
 extern "C" void ck_gemm_avx512(int, int, int64_t, int64_t, int64_t, float, const float*, int64_t, const float*,
                                int64_t, float, float*, int64_t);
+#endif
+#if CK_HAVE_AMX
+extern "C" void ck_gemm_amx_bf16(int, int, int64_t, int64_t, int64_t, float, const float*, int64_t, const float*,
+                                 int64_t, float, float*, int64_t);
+extern "C" int ck_amx_available(void);
 #endif
 
 namespace {
@@ -63,6 +73,26 @@ Variant best() {
 }
 
 std::atomic<GemmFn> g_fn{nullptr};
+// 0: float32 everywhere. 1: bf16 on AMX where the shape allows it.
+std::atomic<int> g_precision{-1};
+
+bool amx_usable() {
+#if CK_HAVE_AMX
+    return ck_amx_available() == 1;
+#else
+    return false;
+#endif
+}
+
+int precision() {
+    int p = g_precision.load(std::memory_order_acquire);
+    if (p < 0) {
+        const char* requested = std::getenv("CHAKASO_GEMM_PRECISION");
+        p = (requested != nullptr && std::strcmp(requested, "bf16") == 0 && amx_usable()) ? 1 : 0;
+        g_precision.store(p, std::memory_order_release);
+    }
+    return p;
+}
 std::atomic<const char*> g_name{"unselected"};
 
 GemmFn current() {
@@ -80,8 +110,38 @@ GemmFn current() {
 
 extern "C" void ck_gemm(int trans_a, int trans_b, int64_t m, int64_t n, int64_t k, float alpha, const float* a,
                         int64_t lda, const float* b, int64_t ldb, float beta, float* c, int64_t ldc) {
+#if CK_HAVE_AMX
+    if (m >= 16 && n >= 16 && k >= 32 && alpha != 0.0f && precision() == 1) {
+        ck_gemm_amx_bf16(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
+        return;
+    }
+#endif
     current()(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
 }
+
+extern "C" void ck_gemm_f32(int trans_a, int trans_b, int64_t m, int64_t n, int64_t k, float alpha, const float* a,
+                            int64_t lda, const float* b, int64_t ldb, float beta, float* c, int64_t ldc) {
+    current()(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
+}
+
+extern "C" int ck_gemm_bf16_active(void) { return precision(); }
+
+extern "C" int ck_gemm_set_precision(const char* name) {
+    if (name == nullptr) return 0;
+    if (std::strcmp(name, "fp32") == 0) {
+        g_precision.store(0, std::memory_order_release);
+        return 1;
+    }
+    if (std::strcmp(name, "bf16") == 0 && amx_usable()) {
+        g_precision.store(1, std::memory_order_release);
+        return 1;
+    }
+    return 0;
+}
+
+extern "C" const char* ck_gemm_precision(void) { return precision() == 1 ? "bf16-amx" : "fp32"; }
+
+extern "C" int ck_bf16_amx_available(void) { return amx_usable() ? 1 : 0; }
 
 extern "C" const char* ck_gemm_isa(void) {
     current();
