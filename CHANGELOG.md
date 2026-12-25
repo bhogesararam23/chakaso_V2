@@ -12,6 +12,13 @@ capability is implemented or still planned.
 
 ## Unreleased
 
+### 2026-12-25: a binding roadmap and tech stack
+
+- [`docs/v2/ROADMAP.md`](docs/v2/ROADMAP.md) orders the model work from experiment tooling to a usable base model, with
+  an exit criterion per milestone. [`docs/v2/TECH_STACK.md`](docs/v2/TECH_STACK.md) fixes languages, dependencies,
+  formats and required checks, and `tests/test_tech_stack.py` enforces what a test can
+  ([ADR-0060](docs/decisions/ADR-0060-the-v2-roadmap-and-tech-stack-are-binding.md)).
+
 ### 2026-12-25 (fifth pass): research on the open models of late 2026
 
 **Documented**

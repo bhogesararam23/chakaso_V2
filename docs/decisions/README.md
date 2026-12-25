@@ -152,3 +152,4 @@ creates.
 | [ADR-0057](ADR-0057-what-stays-in-python.md) | v2: provenance, research method and integration stay in Python; the seam is `chakaso.native` and the `chakaso_native` extension | Accepted |
 | [ADR-0058](ADR-0058-runtime-cpu-dispatch-and-the-accelerator-backend-seam.md) | v2: CPU kernels are built per instruction set and dispatched at run time; accelerator backends (CUDA, then HIP) join as libraries behind the same `ck_*` C ABI; devices are catalogued data; a quantized dtype names its encoding | Accepted |
 | [ADR-0059](ADR-0059-opt-in-bf16-matrix-multiplies-on-amx.md) | v2: bf16 matrix multiplies on Intel AMX are an opt-in precision; float32 stays the default and the parity bar; attention, weights and optimizer state stay float32 | Accepted |
+| [ADR-0060](ADR-0060-the-v2-roadmap-and-tech-stack-are-binding.md) | v2: work follows docs/v2/ROADMAP.md and code follows docs/v2/TECH_STACK.md; changes to either say why | Accepted |

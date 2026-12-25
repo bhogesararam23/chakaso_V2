@@ -52,6 +52,12 @@ cargo build --release && cargo test --release
 python scripts/native_parity.py --work-dir data/parity
 ```
 
+## Before any work
+
+Read [`docs/v2/ROADMAP.md`](docs/v2/ROADMAP.md) and [`docs/v2/TECH_STACK.md`](docs/v2/TECH_STACK.md). Take the next
+unfinished milestone, keep to the listed languages and dependencies, and update the milestone's status in the
+commit that changes it (ADR-0060).
+
 ## Read order
 
 1. [`docs/agent/CURRENT_STATE.md`](docs/agent/CURRENT_STATE.md) — what exists right now.

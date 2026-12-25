@@ -10,6 +10,8 @@ the thing the project exists to build. The rest of the discipline is unchanged: 
 is done when its exit criteria are met on evidence, never by assertion, and the criteria
 are written so a phase cannot declare itself done.
 
+The model path's current order of work is [v2/ROADMAP.md](v2/ROADMAP.md).
+
 ## Phases
 
 | Phase | Milestone | Exit criteria | Status |

@@ -209,6 +209,7 @@ data/                corpora, checkpoints and runs: git-ignored, cited by digest
 | Read this | For |
 | --- | --- |
 | [docs/v2/README.md](docs/v2/README.md) | The index of the v2 documents |
+| [docs/v2/ROADMAP.md](docs/v2/ROADMAP.md) · [TECH_STACK.md](docs/v2/TECH_STACK.md) | The order of work, and the languages, dependencies and rules |
 | [docs/v2/ARCHITECTURE.md](docs/v2/ARCHITECTURE.md) | How the native core is organised, with diagrams |
 | [docs/v2/PORTING.md](docs/v2/PORTING.md) | What moved from v1, what stayed in Python, and how each move was verified |
 | [docs/v2/BUILDING.md](docs/v2/BUILDING.md) | Building, every command, the Python extension, converting v1 checkpoints |
@@ -218,7 +219,7 @@ data/                corpora, checkpoints and runs: git-ignored, cited by digest
 | [docs/v2/hardware-memory-plan.md](docs/v2/hardware-memory-plan.md) | SK hynix memory parts and how the cache maps onto them |
 | [README-v1.md](README-v1.md) | The v1 README, unchanged |
 | [MODEL_CARD.md](MODEL_CARD.md) | The released v1 artifact and the release-gate level it earned |
-| [docs/decisions/](docs/decisions/) | Architecture decision records, ADR-0001 to ADR-0059 |
+| [docs/decisions/](docs/decisions/) | Architecture decision records, ADR-0001 to ADR-0060 |
 | [docs/agent/CURRENT_STATE.md](docs/agent/CURRENT_STATE.md) | What exists right now, precisely |
 
 ## Contributing and license

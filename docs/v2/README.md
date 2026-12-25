@@ -8,6 +8,7 @@ were and still apply.
 
 | If you want to | Read |
 | --- | --- |
+| know what happens next, and with which tools | [ROADMAP.md](ROADMAP.md), [TECH_STACK.md](TECH_STACK.md) |
 | understand how the native core is organised | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | build it, run a command, or call it from Python | [BUILDING.md](BUILDING.md) |
 | know what moved from v1 and how it was checked | [PORTING.md](PORTING.md) |
@@ -27,6 +28,7 @@ were and still apply.
 | [ADR-0057](../decisions/ADR-0057-what-stays-in-python.md) | Provenance, research method and integration stay in Python |
 | [ADR-0058](../decisions/ADR-0058-runtime-cpu-dispatch-and-the-accelerator-backend-seam.md) | CPU kernels chosen at run time; accelerators join through the same C interface |
 | [ADR-0059](../decisions/ADR-0059-opt-in-bf16-matrix-multiplies-on-amx.md) | bf16 matrix multiplies on Intel AMX, opt-in; float32 stays the default and the parity bar |
+| [ADR-0060](../decisions/ADR-0060-the-v2-roadmap-and-tech-stack-are-binding.md) | The roadmap and tech stack are binding |
 
 ## Data and media
 
