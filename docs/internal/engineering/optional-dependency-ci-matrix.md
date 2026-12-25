@@ -66,7 +66,10 @@ Why this shape and not more:
   first run**, [`51675020358`](https://github.com/bhogesararam23/chakaso_V2/actions/runs/51675020358) at `db09915`,
   where every v1 job (core, train, model path, windows) was green as well. The second pass (runtime GEMM dispatch) was green
   again in [`51679593555`](https://github.com/bhogesararam23/chakaso_V2/actions/runs/51679593555) at `bc9b198`; that
-  runner was an Intel Xeon 6975P-C, and its `hw` step reported the `avx512` GEMM build selected. The table above records v1's runs.
+  runner was an Intel Xeon 6975P-C, and its `hw` step reported the `avx512` GEMM build selected. The bf16 AMX path
+  (ADR-0059) was green in [`51690585548`](https://github.com/bhogesararam23/chakaso_V2/actions/runs/51690585548) at
+  `d431869`: the runner reported `bf16_amx_available: true`, so its bf16 tests and `scripts/bf16_accuracy.py`
+  ran rather than skipping. The table above records v1's runs.
 - **Nothing is allowed to fail quietly.** No `continue-on-error`, no `|| true`, no marker that deselects a
   real test. `pytest -m 'not network'` is already the default in `pyproject.toml`, so these jobs run the
   documented commands, not a weaker subset of them.

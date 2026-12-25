@@ -47,7 +47,9 @@ a bf16 path cannot meet that bar.
   | PyTorch bf16 autocast | 4.5e-5 | 6.6e-3 | 0.999978 |
 
   The native bf16 step is closer to float32 than PyTorch's own bf16 mode, probably because its attention stays
-  float32.
+  float32. GitHub's CI runner (Xeon 6975P-C, AMX available) reproduced this in run
+  [`51690585548`](https://github.com/bhogesararam23/chakaso_V2/actions/runs/51690585548): gradient cosine 0.999986
+  for native bf16 against 0.999978 for PyTorch bf16, and every bf16 test ran rather than skipping.
 * Training: the reference model with 2 kv heads trained twice for 400 steps, once in float32 and once in bf16,
   with the same seed, data, vocabulary and batch order. Across all nine evaluations (70,656 held-out positions
   each), the held-out loss differed by at most 0.00029 nats per token. Both runs ended at 4.08794. The bf16 run
