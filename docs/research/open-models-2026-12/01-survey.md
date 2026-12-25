@@ -16,7 +16,7 @@ Status: Research. Accessed 2026-12-25 from the Hugging Face Hub. See [README.md]
 | [Kimi-K3.1-Pro](https://huggingface.co/moonshotai/Kimi-K3.1-Pro) | 2026-11-02 | about 2.78T elements (Hub) | linear (KDA) with every fourth layer full | other (kimi-k3.1-pro) |
 | [Mistral Large 4](https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B) | 2026-09-30 | about 1T / 52B (card) | 72 indexed layers | other |
 | [Muse Spark Open](https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B) | 2026-09-15 | 816B / 42B (card) | gated; configuration not readable | other (muse-model-license) |
-| [Step-5-Preview](https://huggingface.co/stepfun-ai/Step-5-Preview) | 2026-09-20 | 600B / 27B (card) | 72 sliding window + 23 full (from its layer list) | other |
+| [Step-5-Preview](https://huggingface.co/stepfun-ai/Step-5-Preview) | 2026-09-20 | 600B / 27B (card) | 92 layers, mostly sliding window with every fourth full | other |
 | [MiniMax-M3.1-Flash](https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash) | 2026-10-17 | about 428B / 23B (card) | 60 layers, sparse attention, 4 key/value heads | other (minimax-community) |
 | [MiMo-V2.6-Flash](https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-RL) | 2026-09-21 | 309B / 15B (card) | full and sliding-window layers mixed | MIT |
 
@@ -57,5 +57,5 @@ Read from the `config.json` files of the models above:
 | Precision | Weights released in FP8 or 4-bit formats, frequently trained with quantization in the loop. |
 | Drafting heads | A small extra head that predicts several tokens ahead for speculative decoding (DeepSeek DSpark, GLM, Qwen4, Muse assistant checkpoints, Gemma 4 assistant). |
 
-Chakaso v2 today has grouped-query attention, rotary positions on the full head, a tied embedding, a fixed
-4x-style feed-forward with GELU, and full causal attention in every layer. It has none of the other items.
+Chakaso v2 today has grouped-query attention, rotary positions on the full head, a tied embedding, an ungated GELU
+feed-forward 2.5 times the model width, and full causal attention in every layer. It has none of the other items.

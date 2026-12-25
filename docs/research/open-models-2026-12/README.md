@@ -12,8 +12,7 @@ works out which of their ideas are worth taking into Chakaso v2. It continues
 | [02-attention-and-kv-cache.md](02-attention-and-kv-cache.md) | The six ways current models shrink the KV cache, how sparse and linear attention work, cache sharing and looped layers |
 | [03-beyond-attention.md](03-beyond-attention.md) | N-gram memory tables, per-layer embeddings, new residual connections, gates, mixture of experts, drafting heads, precision |
 | [04-training.md](04-training.md) | Optimisers (Muon), data, and which training practices apply to a small model |
-
-A final document with the design for Chakaso is added when it is written.
+| [05-chakaso-design.md](05-chakaso-design.md) | Which mechanisms Chakaso should try, in what order, what to leave out, and the computed cache sizes |
 
 ## Sources and how to read them
 

@@ -12,6 +12,15 @@ capability is implemented or still planned.
 
 ## Unreleased
 
+### 2026-12-25 (fifth pass): research on the open models of late 2026
+
+**Documented**
+
+- [`docs/research/open-models-2026-12/`](docs/research/open-models-2026-12/README.md): a survey of the releases up to
+  25 December 2026 from their configuration files, cards, reference code and DeepSeek's technical report; how they
+  shrink the KV cache; other architecture and training changes; and a proposal of which to try in Chakaso, with
+  experiments and computed cache sizes. Research only; no code or model changed.
+
 ### 2026-12-25 (fourth pass): bf16 matrix multiplies on Intel AMX
 
 **Added**
