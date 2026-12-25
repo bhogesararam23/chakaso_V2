@@ -97,6 +97,10 @@ are reported and decide nothing.
   change touches which checkpoint is called best, not how anything is trained. The run resumed from its step-400
   checkpoint. No other run had started.
 
+* **About 19:05 UTC, seed 13 with 8 heads.** The runner reached a two-hour limit of the environment it was started
+  from, after this run's 2,400 updates and during its test evaluations. The runner was changed to keep a finished
+  training report, and restarted; only the evaluations were repeated.
+
 ## Reproduction
 
 ```bash

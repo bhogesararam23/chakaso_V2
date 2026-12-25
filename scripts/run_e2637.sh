@@ -15,10 +15,13 @@ for seed in 7 13 17; do
   for kv in 8 2; do
     name="seed${seed}-kv${kv}"
     [ -f "$results/$name.json" ] && continue
-    ./target/release/chakaso-rs train --corpus "$data/train.jsonl" --validation "$data/validation.jsonl" \
-      --vocab "$vocab" --preset reference --kv-heads "$kv" --batch-size 32 --steps 2400 --lr 6e-4 \
-      --weight-decay 0.01 --warmup 200 --decay-to 0.1 --clip 1.0 --eval-every 400 --seed "$seed" \
-      --max-train-tokens 14033424 --log-every 100 --out "$runs/$name" --resume >"$runs/$name.stdout"
+    # A finished training run is not repeated: a restart after an interrupted evaluation keeps its report.
+    if ! grep -qs '"steps": 2400,' "$runs/$name/report.json"; then
+      ./target/release/chakaso-rs train --corpus "$data/train.jsonl" --validation "$data/validation.jsonl" \
+        --vocab "$vocab" --preset reference --kv-heads "$kv" --batch-size 32 --steps 2400 --lr 6e-4 \
+        --weight-decay 0.01 --warmup 200 --decay-to 0.1 --clip 1.0 --eval-every 400 --seed "$seed" \
+        --max-train-tokens 14033424 --log-every 100 --out "$runs/$name" --resume >"$runs/$name.stdout"
+    fi
     {
       printf '{"seed": %s, "kv_heads": %s, "report": ' "$seed" "$kv"
       cat "$runs/$name/report.json"
