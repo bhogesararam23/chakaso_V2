@@ -89,6 +89,14 @@ are reported and decide nothing.
 * One host (4 logical CPUs). About 40 minutes per run, about 4 hours in all, estimated from a 60-step trial of the
   native trainer at 8,737 tokens per second.
 
+## Deviations
+
+* **2026-12-25, about 16:15 UTC, seed 7 with 8 heads.** The host was suspended at step 500 and the run stopped.
+  Checking the resume path showed that a resumed run forgot its earlier validation results, so it could overwrite
+  the best model with a worse one. The trainer was fixed (with a test, `tests/resume.rs`) before the restart. The
+  change touches which checkpoint is called best, not how anything is trained. The run resumed from its step-400
+  checkpoint. No other run had started.
+
 ## Reproduction
 
 ```bash

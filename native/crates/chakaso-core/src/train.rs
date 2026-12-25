@@ -46,7 +46,7 @@ fn default_precision() -> String {
     "fp32".into()
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Evaluation {
     pub step: u64,
     pub loss_nats: f64,
@@ -122,6 +122,24 @@ fn log_line(path: &Path, value: &serde_json::Value) -> Result<()> {
     Ok(())
 }
 
+/// The evaluations a run has logged up to `step`, the one its checkpoint holds. A step evaluated twice (an
+/// interruption between logging and checkpointing) is kept once, as last written.
+fn logged_evaluations(log_path: &Path, step: u64) -> Result<Vec<Evaluation>> {
+    let text = std::fs::read_to_string(log_path).unwrap_or_default();
+    let mut by_step = BTreeMap::new();
+    for line in text.lines() {
+        // A line cut short by the interruption is not an evaluation.
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else { continue };
+        let Some(entry) = value.get("evaluation") else { continue };
+        let e: Evaluation = serde_json::from_value(entry.clone())
+            .map_err(|error| CoreError::Data(format!("unreadable evaluation in the training log: {error}")))?;
+        if e.step <= step {
+            by_step.insert(e.step, e);
+        }
+    }
+    Ok(by_step.into_values().collect())
+}
+
 pub fn train(
     cfg: &TrainConfig,
     vocab: &Vocabulary,
@@ -173,15 +191,20 @@ pub fn train(
         batcher.next_batch();
     }
     let mut grads = Weights::zeros(&cfg.model);
-    let mut evaluations = Vec::new();
-    let initial =
-        if opt.step == 0 { Some(evaluate(&model, vocab, val, cfg.batch_size, cfg.max_eval_batches, 0)?) } else { None };
-    if let Some(e) = &initial {
+    // A resumed run takes its earlier evaluations from the log, so that "best" still means best of the whole run.
+    let mut evaluations = if opt.step > 0 { logged_evaluations(&log_path, opt.step)? } else { Vec::new() };
+    let initial = if opt.step == 0 {
+        Some(evaluate(&model, vocab, val, cfg.batch_size, cfg.max_eval_batches, 0)?)
+    } else {
+        evaluations.iter().find(|e| e.step == 0).cloned()
+    };
+    if let Some(e) = initial.as_ref().filter(|_| opt.step == 0) {
         eprintln!("step 0: validation {:.4} nats/token, {:.4} bits/char", e.loss_nats, e.bits_per_character);
         log_line(&log_path, &json!({"evaluation": e}))?;
         evaluations.push(e.clone());
     }
-    let mut best: Option<Evaluation> = None;
+    let mut best: Option<Evaluation> =
+        evaluations.iter().filter(|e| e.step > 0).min_by(|a, b| a.loss_nats.total_cmp(&b.loss_nats)).cloned();
     let began = Instant::now();
     let start_step = opt.step;
     let mut last_loss = f64::NAN;
