@@ -53,6 +53,8 @@ pub struct Evaluation {
     pub bits_per_token: f64,
     pub bits_per_character: f64,
     pub positions: usize,
+    /// Characters the scored targets decode to: the denominator of `bits_per_character`.
+    pub characters: usize,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -74,8 +76,12 @@ pub struct TrainReport {
     pub final_train_loss: f64,
 }
 
+/// Mean loss over every packed example, and bits per character as v1 defines it
+/// (`model_metrics.metrics_from_scores`): total nats over the number of characters the scored **target**
+/// identifiers decode to, separators decoding to nothing.
 pub fn evaluate(
     model: &Decoder,
+    vocab: &Vocabulary,
     val: &Packed,
     batch_size: usize,
     max_batches: Option<usize>,
@@ -85,6 +91,7 @@ pub fn evaluate(
     let (mut sum, mut n) = (0.0f64, 0usize);
     let total = val.examples.div_ceil(batch_size);
     let limit = max_batches.map_or(total, |m| m.min(total));
+    let mut scored: Vec<u32> = Vec::new();
     for b in 0..limit {
         let idx: Vec<usize> = (b * batch_size..((b + 1) * batch_size).min(val.examples)).collect();
         let (i, tg, _) = gather(val, &idx);
@@ -92,15 +99,20 @@ pub fn evaluate(
             model.evaluate(&Batch { input_ids: &i, targets: &tg, segments: None, batch: idx.len(), length: t })?;
         sum += out.loss_sum;
         n += out.scored;
+        scored.extend(tg.iter().filter(|&&x| x >= 0).map(|&x| x as u32));
     }
     let loss = sum / n.max(1) as f64;
-    let bpt = loss / std::f64::consts::LN_2;
+    let characters = vocab.decode(&scored)?.chars().count();
+    if characters == 0 {
+        return Err(CoreError::Data("the scored targets decode to no characters".into()));
+    }
     Ok(Evaluation {
         step,
         loss_nats: loss,
-        bits_per_token: bpt,
-        bits_per_character: bpt / val.characters_per_token(),
+        bits_per_token: loss / std::f64::consts::LN_2,
+        bits_per_character: sum / std::f64::consts::LN_2 / characters as f64,
         positions: n,
+        characters,
     })
 }
 
@@ -163,7 +175,7 @@ pub fn train(
     let mut grads = Weights::zeros(&cfg.model);
     let mut evaluations = Vec::new();
     let initial =
-        if opt.step == 0 { Some(evaluate(&model, val, cfg.batch_size, cfg.max_eval_batches, 0)?) } else { None };
+        if opt.step == 0 { Some(evaluate(&model, vocab, val, cfg.batch_size, cfg.max_eval_batches, 0)?) } else { None };
     if let Some(e) = &initial {
         eprintln!("step 0: validation {:.4} nats/token, {:.4} bits/char", e.loss_nats, e.bits_per_character);
         log_line(&log_path, &json!({"evaluation": e}))?;
@@ -212,7 +224,7 @@ pub fn train(
             )?;
         }
         if opt.step % cfg.eval_every.max(1) == 0 || opt.step == cfg.optim.max_steps {
-            let e = evaluate(&model, val, cfg.batch_size, cfg.max_eval_batches, opt.step)?;
+            let e = evaluate(&model, vocab, val, cfg.batch_size, cfg.max_eval_batches, opt.step)?;
             eprintln!(
                 "step {}: validation {:.4} nats/token, {:.4} bits/char",
                 opt.step, e.loss_nats, e.bits_per_character

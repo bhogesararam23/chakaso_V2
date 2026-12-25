@@ -16,7 +16,7 @@ use chakaso_core::hardware::{detect_host, Catalog};
 use chakaso_core::kvcache::KvDtype;
 use chakaso_core::optim::{OptimConfig, Schedule};
 use chakaso_core::sample::GenerationParams;
-use chakaso_core::train::{train, TrainConfig};
+use chakaso_core::train::{evaluate, train, TrainConfig};
 use chakaso_core::{Batch, DecoderConfig, Weights};
 use chakaso_tokenizer::{PreTokenizer, Vocabulary};
 use clap::{Parser, Subcommand, ValueEnum};
@@ -151,6 +151,24 @@ enum Command {
         out: PathBuf,
         #[arg(long)]
         resume: bool,
+        /// A separate held-out set (a directory or .jsonl). With it, `--corpus` is not split: every document of it
+        /// trains, in the order given.
+        #[arg(long)]
+        validation: Option<PathBuf>,
+        /// Key/value heads, overriding the preset.
+        #[arg(long)]
+        kv_heads: Option<usize>,
+    },
+    /// Held-out loss and v1's bits per character of a model over documents packed as v1 packs them.
+    Evaluate {
+        #[arg(long)]
+        model: PathBuf,
+        #[arg(long)]
+        data: PathBuf,
+        #[arg(long, default_value = "md,txt")]
+        exts: String,
+        #[arg(long, default_value_t = 32)]
+        batch_size: usize,
     },
     /// Continue a prompt with a trained model directory.
     Generate {
@@ -334,11 +352,16 @@ fn run(command: Command) -> Result<(), Box<dyn std::error::Error>> {
             log_every,
             out,
             resume,
+            validation,
+            kv_heads,
         } => {
             let ex = exts(&e);
             let ex: Vec<&str> = ex.iter().map(String::as_str).collect();
             let docs = load_documents(&corpus, &ex)?;
-            let (train_docs, val_docs) = split(docs, validation_fraction, seed);
+            let (train_docs, val_docs) = match &validation {
+                Some(path) => (docs, load_documents(path, &ex)?),
+                None => split(docs, validation_fraction, seed),
+            };
             eprintln!("{} training document(s), {} held out", train_docs.len(), val_docs.len());
             std::fs::create_dir_all(&out)?;
             let v = match vocab {
@@ -368,6 +391,9 @@ fn run(command: Command) -> Result<(), Box<dyn std::error::Error>> {
             };
             if let Some(c) = context {
                 model.context_length = c;
+            }
+            if let Some(k) = kv_heads {
+                model.num_kv_heads = Some(k);
             }
             let train_pack = pack(&train_docs, &v, model.context_length, max_train_tokens)?;
             let val_pack = pack(&val_docs, &v, model.context_length, None)?;
@@ -447,6 +473,21 @@ fn run(command: Command) -> Result<(), Box<dyn std::error::Error>> {
                     g.kv_cache_bytes / 1024
                 );
             }
+        }
+        Command::Evaluate { model, data, exts: e, batch_size } => {
+            let dir = load_model(&model)?;
+            let ex = exts(&e);
+            let ex: Vec<&str> = ex.iter().map(String::as_str).collect();
+            let docs = load_documents(&data, &ex)?;
+            let packed = pack(&docs, &dir.vocabulary, dir.model.config.context_length, None)?;
+            let report = evaluate(&dir.model, &dir.vocabulary, &packed, batch_size, None, 0)?;
+            println!(
+                "{}",
+                serde_json::to_string(&serde_json::json!({
+                    "documents": docs.len(), "loss_nats": report.loss_nats, "bits_per_character": report.bits_per_character,
+                    "positions": report.positions, "characters": report.characters,
+                }))?
+            );
         }
         Command::Score { model, text_file } => {
             let dir = load_model(&model)?;

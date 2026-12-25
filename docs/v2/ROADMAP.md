@@ -19,8 +19,8 @@ stand, and this covers the model path. It comes from the
 | ID | Milestone | Exit criterion | Status |
 | --- | --- | --- | --- |
 | R0 | Native core: kernels, model, cache, tokenizer, parity, CPU dispatch, bf16 | parity report and CI green | Done |
-| R1 | Experiment tooling: the native trainer runs on v1's pinned splits and reports v1's metrics | on one checkpoint, the native evaluator and v1's scorer agree to 1e-4 bits per character | In progress |
-| R2 | Grouped-query attention measured (E2637) | record with results for 8 against 2 key/value heads, 3 seeds; default decided by an ADR | Not started |
+| R1 | Experiment tooling: the native trainer runs on v1's pinned splits and reports v1's metrics | on one checkpoint, the native evaluator and v1's scorer agree to 1e-4 bits per character ([report](../../experiments/E2637/evaluator-parity.json)) | Done |
+| R2 | Grouped-query attention measured (E2637) | record with results for 8 against 2 key/value heads, 3 seeds; default decided by an ADR | In progress: [preregistered](../../experiments/E2637/record.md) |
 | R3 | Muon against AdamW (E2638) | record with results; optimiser default decided | Not started |
 | R4 | Gated attention output and query/key normalisation (E2639) | 2 x 2 record with results | Not started |
 | R5 | Key/value cache sharing between layers (E2640) | record with loss against cache bytes | Not started |

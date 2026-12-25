@@ -1,0 +1,10 @@
+{
+  "v1_bits_per_character": 3.476436696568239,
+  "native_bits_per_character": 3.4764366962344835,
+  "absolute_difference": 3.337556897520244e-10,
+  "v1_positions": 182528,
+  "native_positions": 182528,
+  "v1_characters": 535391,
+  "native_characters": 535391,
+  "documents": 34
+}

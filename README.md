@@ -176,8 +176,8 @@ The device study is [hardware-targets.md](docs/v2/hardware-targets.md) and the m
 
 ## The research record
 
-v2 inherits v1's research record unchanged. The repository holds 35 experiment records, from E2601 (a
-984-parameter character model) to E2636 (preregistered, not yet run). Each one was written before its run and
+v2 inherits v1's research record unchanged. The repository holds 36 experiment records, from E2601 (a
+984-parameter character model) to E2637 (grouped-query attention, the first run with the native trainer). Each one was written before its run and
 reports what was measured, including the negative results. The best measured result is E2608's 3.4M-parameter
 rotary decoder at 1.6865 bits per character on held-out public-domain prose. Its samples still repeat phrases,
 which is why [MODEL_CARD.md](MODEL_CARD.md) withholds the "useful behaviour" level of the release gate.
@@ -198,7 +198,7 @@ native/crates/
 src/chakaso/         the v1 Python package, plus chakaso/native.py
 tests/               v1's Python tests, plus tests for chakaso.native
 configs/             TOML configuration, corpus catalogues, configs/hardware/devices.json
-experiments/         the 35 experiment records
+experiments/         the 36 experiment records
 scripts/             analysis scripts, native_parity.py, convert_v1_checkpoint.py, chart and clip tools
 docs/                decisions, research, data cards, v2/ (the native core), assets/ (charts and clips)
 data/                corpora, checkpoints and runs: git-ignored, cited by digest

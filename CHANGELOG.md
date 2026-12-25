@@ -12,6 +12,15 @@ capability is implemented or still planned.
 
 ## Unreleased
 
+### 2026-12-25: native experiment tooling (R1), and E2637 preregistered
+
+- `chakaso-rs train` takes `--validation` and `--kv-heads`; new `chakaso-rs evaluate`. Native bits per character now
+  uses v1's definition (characters of the scored targets). [`scripts/export_experiment_data.py`](scripts/export_experiment_data.py)
+  writes a v1 protocol's documents for the native trainer; [`scripts/evaluator_parity.py`](scripts/evaluator_parity.py)
+  agrees with v1's scorer to under 1e-8 on the real test pack.
+- [E2637](experiments/E2637/record.md) preregistered: grouped-query attention, 8 against 2 key/value heads.
+- Corpus 1.1.0 pinned: the original can no longer be downloaded (K-031).
+
 ### 2026-12-25: a binding roadmap and tech stack
 
 - [`docs/v2/ROADMAP.md`](docs/v2/ROADMAP.md) orders the model work from experiment tooling to a usable base model, with

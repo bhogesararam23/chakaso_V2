@@ -913,6 +913,11 @@ or state the tolerance as the contract; (5) derive the protocol identity from th
 
 ### K-031 — A pinned Gutenberg source can change upstream after the pin; drift is now classified and the raw bytes are archived, but one source’s original bytes are gone and the archive’s host is unchosen
 
+**2026-12-25: the 1.0.0 corpus is no longer rebuildable from upstream.** A full re-download of
+`gutenberg-multiregister-v1` found 152 of 430 files differing from their pinned raw digests, 39 of them in ingested
+text. `312571f9fa8351a8` can now only be rebuilt from a copy of the original bytes. The same works as served that day
+are pinned as version 1.1.0 (`1b26982879f3917e`), used from E2637. Those bytes are not committed either.
+
 **Impact:** Medium for re-trainability. The catalogue pins each source's raw SHA-256, and `corpus prepare` refuses a mismatch,
 which is correct. On 2026-11-02 re-fetching the 430 pinned URLs found one mismatch: `science-pg3489` ("Fabre, Poet of Science"),
 whose upstream `Last-Modified` is 2026-11-01 09:00 UTC, after the 2026-10-30 retrieval. The original bytes could not be recovered (web.archive.org
