@@ -101,6 +101,9 @@ are reported and decide nothing.
   from, after this run's 2,400 updates and during its test evaluations. The runner was changed to keep a finished
   training report, and restarted; only the evaluations were repeated.
 
+* **About 19:44 UTC, seed 17 with 8 heads.** The host restarted at step 500. The run resumed from its step-400
+  checkpoint.
+
 ## Reproduction
 
 ```bash
