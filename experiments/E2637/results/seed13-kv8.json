@@ -1,0 +1,100 @@
+{"seed": 13, "kv_heads": 8, "report": {
+  "steps": 2400,
+  "parameter_count": 3413760,
+  "threads": 4,
+  "kernels": "chakaso-kernels C++17 -O3 -ffp-contract=fast -march=native; gemm variants avx512, avx2, generic (runtime dispatch); bf16 AMX gemm (opt-in)",
+  "gemm_precision": "fp32",
+  "seconds": 2453.932010777,
+  "tokens_per_second": 8011.957916378747,
+  "train_examples": 54617,
+  "validation_examples": 704,
+  "initial_validation": {
+    "step": 0,
+    "loss_nats": 8.366824143801667,
+    "bits_per_token": 12.070775700252712,
+    "bits_per_character": 4.03141356058275,
+    "positions": 180224,
+    "characters": 539623
+  },
+  "best_validation": {
+    "step": 2400,
+    "loss_nats": 4.067674039062459,
+    "bits_per_token": 5.86841316410819,
+    "bits_per_character": 1.9599403548185206,
+    "positions": 180224,
+    "characters": 539623
+  },
+  "final_validation": {
+    "step": 2400,
+    "loss_nats": 4.067674039062459,
+    "bits_per_token": 5.86841316410819,
+    "bits_per_character": 1.9599403548185206,
+    "positions": 180224,
+    "characters": 539623
+  },
+  "evaluations": [
+    {
+      "step": 0,
+      "loss_nats": 8.366824143801667,
+      "bits_per_token": 12.070775700252712,
+      "bits_per_character": 4.03141356058275,
+      "positions": 180224,
+      "characters": 539623
+    },
+    {
+      "step": 400,
+      "loss_nats": 4.843658213939079,
+      "bits_per_token": 6.9879216850110035,
+      "bits_per_character": 2.333835284558707,
+      "positions": 180224,
+      "characters": 539623
+    },
+    {
+      "step": 800,
+      "loss_nats": 4.447939594650956,
+      "bits_per_token": 6.417020395376601,
+      "bits_per_character": 2.143164920206056,
+      "positions": 180224,
+      "characters": 539623
+    },
+    {
+      "step": 1200,
+      "loss_nats": 4.26781356992193,
+      "bits_per_token": 6.157153472764993,
+      "bits_per_character": 2.056374223255121,
+      "positions": 180224,
+      "characters": 539623
+    },
+    {
+      "step": 1600,
+      "loss_nats": 4.16619914411831,
+      "bits_per_token": 6.01055484457533,
+      "bits_per_character": 2.0074130204026592,
+      "positions": 180224,
+      "characters": 539623
+    },
+    {
+      "step": 2000,
+      "loss_nats": 4.095425742330413,
+      "bits_per_token": 5.908450408789088,
+      "bits_per_character": 1.9733120465095162,
+      "positions": 180224,
+      "characters": 539623
+    },
+    {
+      "step": 2400,
+      "loss_nats": 4.067674039062459,
+      "bits_per_token": 5.86841316410819,
+      "bits_per_character": 1.9599403548185206,
+      "positions": 180224,
+      "characters": 539623
+    }
+  ],
+  "final_train_loss": 3.869115290551676
+}, "test": {"test": {"bits_per_character":2.0213814383415087,"characters":535391,"documents":34,"loss_nats":4.109749068002878,"positions":182528}
+, "test-prose": {"bits_per_character":1.8256913477535857,"characters":539069,"documents":34,"loss_nats":3.9477845043889235,"positions":172800}
+, "test-science": {"bits_per_character":1.923366056795468,"characters":538932,"documents":35,"loss_nats":4.044100540307789,"positions":177664}
+, "test-technology": {"bits_per_character":1.8769696858001739,"characters":547016,"documents":36,"loss_nats":3.9209973480622304,"positions":181504}
+, "test-medicine": {"bits_per_character":1.8150375298382913,"characters":101341,"documents":7,"loss_nats":3.9215031633285036,"positions":32512}
+, "test-mathematics": {"bits_per_character":2.525933374487779,"characters":510192,"documents":34,"loss_nats":4.658640668510661,"positions":191744}
+}}
