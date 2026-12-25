@@ -92,9 +92,22 @@ pass writes back only a gated share of its update and adds only a sliding-window
 ([eesel](https://www.eesel.ai/blog/glm-5-4), [agentspulse](https://agentspulse.github.io/tutorials/glm-5-4-loop-transformer/)).
 Treat that as unconfirmed.
 
-The idea underneath is well established in research (universal and recurrent transformers): spend compute, not
-parameters. For a CPU-scale project, where training data is scarce and parameters overfit, it is unusually
-attractive.
+The idea underneath is older (universal and recurrent transformers), and recent small-scale studies measure both
+sides of it:
+
+* At equal depth and width, a looped model has fewer unique parameters but costs the same compute per token. At a
+  fixed training compute budget it does worse than an ordinary model. "How Much Is One Recurrence Worth?"
+  ([arXiv 2604.21106](https://arxiv.org/abs/2604.21106)) fits each extra recurrence as worth about 0.46 of a unique
+  layer (95% interval 0.41 to 0.53), with validation loss 0.03 to 0.12 nats behind the baseline at 2 to 8
+  recurrences, on 98M to 1.1B-parameter models.
+* At equal parameter count it helps. [Hyperloop Transformers](https://arxiv.org/abs/2604.21254) reports slightly
+  lower perplexity than ordinary models of about twice the parameters, at the same depth and token budget.
+  Looped models there were more sensitive to 4-bit quantization.
+* Caching is a real cost. In [Ouro](https://arxiv.org/abs/2510.25741), a naive KV cache for 4 passes needs 4 times
+  the memory; keeping only the last pass's cache for decoding recovered most of the accuracy.
+
+So looping saves parameters and memory for weights. It does not save compute. For a project that is short of
+compute, which Chakaso is, that is a cost and not a gain, unless parameters turn out to be the binding limit.
 
 ## Evidence quality
 
