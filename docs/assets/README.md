@@ -15,6 +15,7 @@ series also carries a text label.
 | `training-curve.svg` | [`docs/v2/data/first-native-run-train-log.jsonl`](../v2/data/first-native-run-train-log.jsonl) | measured |
 | `speed-vs-v1.svg` | [`docs/v2/data/performance-2026-12-25.json`](../v2/data/performance-2026-12-25.json) | measured |
 | `gemm-by-isa.svg` | the same file, `gemm_single_thread_gflops` | measured |
+| `training-throughput.svg` | [`docs/v2/data/bf16-2026-12-25.json`](../v2/data/bf16-2026-12-25.json) | measured |
 | `decode-ceilings.svg` | [`docs/v2/data/planner-0.87b-context2048-batch1.json`](../v2/data/planner-0.87b-context2048-batch1.json) | computed upper bounds, labelled as such |
 
 ```bash

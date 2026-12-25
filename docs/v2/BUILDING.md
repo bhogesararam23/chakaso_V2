@@ -14,7 +14,7 @@
 
 ```bash
 cargo build --release          # target/release/chakaso-rs
-cargo test --release           # kernels, tokenizer, gradient check, cache equivalence, planner (19 tests)
+cargo test --release           # kernels, tokenizer, gradient check, cache equivalence, planner, bf16 AMX (21 tests)
 ```
 
 By default the C++ files are compiled with `-O3 -march=native`, so loops are vectorized for the build machine. Set
@@ -29,6 +29,25 @@ mode, and the fastest build the CPU supports is chosen when the program starts. 
 uses AVX-512 on Xeon and EPYC servers. `CHAKASO_ISA=generic|avx2|avx512` forces one of them, for example to
 measure them against each other. A CPU that lacks the requested instructions keeps the automatic choice. MSVC
 builds contain only the baseline. On AArch64 there is a single build, using NEON.
+
+## bf16 matrix multiplies on Intel AMX
+
+On Xeons with AMX (Sapphire Rapids and later), the matrix multiplies can run with bfloat16 inputs and float32
+accumulation, which made training about 1.3 times faster on the development host
+([PERFORMANCE.md](PERFORMANCE.md), [ADR-0059](../decisions/ADR-0059-opt-in-bf16-matrix-multiplies-on-amx.md)). It is
+off by default, because it changes results by bf16 rounding and float32 is what the parity check holds to v1.
+
+```bash
+chakaso-rs hw | grep -E 'bf16_amx_available|gemm_precision'   # can this machine run it?
+chakaso-rs --precision bf16 train --corpus corpus/ --preset reference-gqa --out runs/bf16
+CHAKASO_GEMM_PRECISION=bf16 chakaso-rs bench                    # the environment variable does the same
+python scripts/bf16_accuracy.py                                 # loss and gradients against PyTorch fp32 and bf16
+```
+
+Weights, gradients, optimizer state, norms, softmax and attention stay float32. Only multiplies with at least 16
+rows, 16 columns and 32 inner values use AMX. A request for bf16 on a machine without AMX, or where Linux refuses
+tile state (kernels before 5.16), is an error. A training run records the precision in `train-config.json`,
+`report.json` and the checkpoint metadata.
 
 ## The Python extension
 
@@ -48,6 +67,7 @@ python -c "from chakaso.native import bindings; print(bindings().build_info())"
 | `Tokenizer.train(texts, target_size, min_frequency=2, pre_tokenizer=...)` | Fit a vocabulary on all cores |
 | `tokenizer.encode(text)`, `encode_batch(texts)`, `decode(ids)` | Encode and decode; `encode_batch` uses all cores |
 | `tokenizer.size`, `fingerprint`, `pre_tokenizer`, `to_json()` | The vocabulary's identity and its file |
+| `set_gemm_precision("bf16" or "fp32")`, `gemm_precision()` | Choose the matrix-multiply precision (bf16 needs AMX); returns False if it cannot run here |
 | `Model.load(directory)` | Load and verify a model directory |
 | `model.generate(prompt, max_new_tokens=64, temperature=0.0, top_k=None, top_p=None, repeat_penalty=1.0, seed=0, kv_dtype="f32", stop_sequences=[])` | Returns the generation record as JSON: text, token ids, finish reason, speed, cache size |
 | `model.score(text)` | Returns `(sum of nats, scored positions)` |
@@ -69,10 +89,11 @@ Every call that computes releases the GIL. `chakaso.native.read_safetensors`, `w
 | `chakaso-rs describe --model runs/r1/best` | Configuration, parameter count, cache size per token, metadata |
 | `chakaso-rs bench --preset reference --batch-size 32` | GEMM, training and decode throughput on this machine |
 | `chakaso-rs kv-plan --preset reference-gqa --context 4096 --batch 8 --device gpu` | Memory and speed ceilings on catalogued devices |
-| `chakaso-rs hw` | CPU vendor, vector and matrix extensions, cores, memory, selected GEMM build |
+| `chakaso-rs hw` | CPU vendor, vector and matrix extensions, cores, memory, selected GEMM build, whether bf16 AMX can run |
 | `chakaso-rs debug-grads --model DIR --batch FILE --out FILE` | Write the loss and every gradient (used by the parity check) |
 
 `--threads N` before the command limits the worker pool, for example `chakaso-rs --threads 2 train ...`.
+`--precision bf16` before the command selects bf16 matrix multiplies on AMX (see above).
 
 ### Training options
 
@@ -129,6 +150,7 @@ encoding and tokenizer fitting all match v1. CI runs it on every push.
 | `CHAKASO_PROFILE=1 chakaso-rs bench` | Per-section timings of each forward pass |
 | `cargo run --release -p chakaso-core --example profile` | Breakdown of a reference training step |
 | `CHAKASO_ISA=avx2 cargo run --release -p chakaso-core --example gemm_single_thread` | Single-thread GEMM throughput of one build |
-| `python scripts/bench_torch_reference.py` | The PyTorch side of PERFORMANCE.md |
+| `python scripts/bench_torch_reference.py [--bf16]` | The PyTorch side of PERFORMANCE.md, in float32 or bf16 autocast |
+| `python scripts/bf16_accuracy.py` | One training step in bf16 against PyTorch float32 and PyTorch bf16 |
 | `python scripts/make_doc_charts.py` | Redraws `docs/assets/charts/*.svg` from `docs/v2/data` |
 | `python scripts/record_terminal.py --out STEM -- COMMAND` | Records a terminal session to `.cast`, `.gif` and `.mp4` |

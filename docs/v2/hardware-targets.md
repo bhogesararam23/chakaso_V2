@@ -98,13 +98,15 @@ chakaso-rs kv-plan --model-config docs/v2/data/planner-0.87b-config.json --conte
   INT8 *(not re-verified: 8 tiles of up to 16 rows x 64 bytes; FP16 added with Granite Rapids; Linux must grant
   tile state per process with `arch_prctl`)*.
 * This repository's own host has it. `chakaso-rs hw` on the 4-vCPU Xeon that measured v2 reports `amx-bf16`,
-  `amx-int8`, `amx-tile`, `avx512bf16` and `avx512fp16`. The AMX path can therefore be built and measured here.
-  It is the most likely reason oneDNN still trains this model faster than v2's float32 AVX-512 code
-  (PERFORMANCE.md).
+  `amx-int8`, `amx-tile`, `avx512bf16` and `avx512fp16`, and so does GitHub's CI runner (Xeon 6975P-C).
 * Memory: 8–12 DDR5 channels per socket, with MRDIMM on Granite Rapids. Batch-1 decode of a small model is
   bandwidth-bound at ~600 GB/s per socket; NUMA placement of the weights decides whether a second socket helps.
-* Plan: C1, an AMX-BF16 GEMM (weights converted once to the VNNI-packed BF16 layout AMX consumes, float32
-  accumulation), measured for speed and for its loss delta against float32.
+* Built (C1): an AMX-BF16 GEMM, opt-in with `--precision bf16`
+  ([ADR-0059](../decisions/ADR-0059-opt-in-bf16-matrix-multiplies-on-amx.md)). B is converted to the VNNI-packed
+  bf16 layout once per multiply and accumulation is float32. On the development host it raised training from
+  6,218–6,919 to 8,494–8,616 tok/s. That is faster than PyTorch float32 and slower than PyTorch's bf16 autocast
+  (PERFORMANCE.md). Next steps: convert weights once per optimizer step instead of once per multiply, and speed
+  up the transposed-A conversion that dominates the output head's weight gradient.
 
 ### AMD EPYC and Ryzen (Zen 4, Zen 5)
 
@@ -164,7 +166,7 @@ chakaso-rs kv-plan --model-config docs/v2/data/planner-0.87b-config.json --conte
 | Phase | Target | What | Exit measurement | Status |
 | --- | --- | --- | --- | --- |
 | C0 | x86-64 | runtime AVX-512/AVX2/baseline GEMM dispatch, host detection, planner | GEMM per ISA (above); parity unchanged | Implemented |
-| C1 | Intel Xeon with AMX (this host) | AMX-BF16 GEMM for training and prefill | tok/s against PyTorch+oneDNN; loss delta vs float32 | Planned |
+| C1 | Intel Xeon with AMX (this host) | AMX-BF16 GEMM for training and prefill, opt-in ([ADR-0059](../decisions/ADR-0059-opt-in-bf16-matrix-multiplies-on-amx.md)) | tok/s against PyTorch+oneDNN; loss delta vs float32 | Implemented (measured in PERFORMANCE.md) |
 | C2 | AMD Zen 4/5, Intel without AMX | AVX512-BF16 GEMM | same | Planned |
 | C3 | Arm (Graviton4) | SVE2/I8MM GEMM, int8 decode | tok/s on Graviton4 | Planned |
 | G1 | NVIDIA | CUDA library behind the `ck_*` ABI: paged decode attention, cuBLASLt GEMM, flash-attention training | parity vs CPU build; tok/s vs vLLM-class baselines | Planned |

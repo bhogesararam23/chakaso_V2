@@ -26,6 +26,7 @@ were and still apply.
 | [ADR-0056](../decisions/ADR-0056-grouped-query-attention-and-a-paged-quantizable-kv-cache.md) | Grouped-query attention as a configuration field; a paged, optionally int8 KV cache |
 | [ADR-0057](../decisions/ADR-0057-what-stays-in-python.md) | Provenance, research method and integration stay in Python |
 | [ADR-0058](../decisions/ADR-0058-runtime-cpu-dispatch-and-the-accelerator-backend-seam.md) | CPU kernels chosen at run time; accelerators join through the same C interface |
+| [ADR-0059](../decisions/ADR-0059-opt-in-bf16-matrix-multiplies-on-amx.md) | bf16 matrix multiplies on Intel AMX, opt-in; float32 stays the default and the parity bar |
 
 ## Data and media
 

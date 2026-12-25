@@ -12,6 +12,23 @@ capability is implemented or still planned.
 
 ## Unreleased
 
+### 2026-12-25 (fourth pass): bf16 matrix multiplies on Intel AMX
+
+**Added**
+
+- An AMX bf16 GEMM (`native/crates/chakaso-kernels/cpp/gemm_amx.cpp`), selected with `chakaso-rs --precision bf16`,
+  `CHAKASO_GEMM_PRECISION=bf16` or `set_gemm_precision("bf16")` from Rust or Python
+  ([ADR-0059](docs/decisions/ADR-0059-opt-in-bf16-matrix-multiplies-on-amx.md)). Inputs are rounded to bfloat16 and
+  sums are float32. Weights, optimizer state, norms, softmax and attention stay float32. The default is unchanged
+  (float32, v1 parity). B is packed once per multiply and shared by the threads.
+- `scripts/bf16_accuracy.py` compares a bf16 training step with PyTorch float32 and PyTorch bf16 autocast; CI runs it.
+- `chakaso-rs hw` reports `bf16_amx_available` and `gemm_precision`; training records the precision it used.
+
+**Measured** (4-vCPU Xeon with AMX): training 8,494–8,616 tok/s against 6,218–6,919 in float32. PyTorch ran at
+7,703–8,385 in float32 and 11,191–12,660 with bf16 autocast in the same sitting. One step's gradient is within
+5.3e-3 relative error of float32, closer than PyTorch's bf16 (6.6e-3). Over 400 steps the held-out loss stayed
+within 0.00029 nats of float32 and ended equal to it.
+
 ### 2026-12-25 (third pass): documentation
 
 **Changed**

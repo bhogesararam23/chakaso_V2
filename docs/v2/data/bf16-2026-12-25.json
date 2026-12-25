@@ -1,0 +1,188 @@
+{
+ "about": "Measurements behind ADR-0059 and the bf16 section of docs/v2/PERFORMANCE.md. One host: Linux VM, 4 vCPU Intel Xeon @ 2.10 GHz with AMX, 2026-12-25, all in one sitting. Native = chakaso-rs (4 threads); PyTorch = scripts/bench_torch_reference.py (torch 2.16.0+cpu, 4 threads). Reference configuration, batch 32 x 256 unless stated.",
+ "training_tokens_per_second": {
+  "native_fp32": [
+   6218,
+   6919,
+   6397
+  ],
+  "native_bf16_amx": [
+   8616,
+   8494,
+   8503
+  ],
+  "pytorch_fp32": [
+   7704,
+   7703,
+   8385
+  ],
+  "pytorch_bf16_autocast": [
+   11437,
+   12660,
+   11191
+  ]
+ },
+ "gemm_4_threads_gflops": {
+  "fp32": [
+   {
+    "feedforward_up_gflops": 242,
+    "head_gflops": 268,
+    "qkv_projection_gflops": 179
+   },
+   {
+    "feedforward_up_gflops": 158,
+    "head_gflops": 227,
+    "qkv_projection_gflops": 276
+   },
+   {
+    "feedforward_up_gflops": 269,
+    "head_gflops": 271,
+    "qkv_projection_gflops": 213
+   }
+  ],
+  "bf16": [
+   {
+    "feedforward_up_gflops": 930,
+    "head_gflops": 826,
+    "qkv_projection_gflops": 527
+   },
+   {
+    "feedforward_up_gflops": 684,
+    "head_gflops": 1068,
+    "qkv_projection_gflops": 500
+   },
+   {
+    "feedforward_up_gflops": 773,
+    "head_gflops": 809,
+    "qkv_projection_gflops": 559
+   }
+  ]
+ },
+ "gemm_single_thread_gflops": {
+  "shapes": [
+   "512x512x512",
+   "512x512x512, B transposed",
+   "2048x4096x256, B transposed",
+   "256x256x2048"
+  ],
+  "fp32_avx512": [
+   [
+    78.3,
+    104.6,
+    71.4,
+    84.7
+   ],
+   [
+    96.7,
+    98.7,
+    64.4,
+    83.4
+   ]
+  ],
+  "bf16_amx": [
+   [
+    218.1,
+    225.8,
+    276.6,
+    185.9
+   ],
+   [
+    290.8,
+    216.4,
+    261.6,
+    186.5
+   ]
+  ]
+ },
+ "training_comparison": {
+  "command": "chakaso-rs --precision {fp32|bf16} train --corpus data/corpus-repo-text --exts md --vocab <the first native run's vocabulary> --preset reference-gqa --batch-size 32 --steps 400 --warmup 40 --eval-every 50 --document-masking --seed 7",
+  "note": "Same seed, data, vocabulary and batch order; one seed only. Not an experiment record (no record was written before the run).",
+  "fp32": {
+   "seconds": 507.6,
+   "tokens_per_second": 6456,
+   "final_train_loss": 3.8766571418636886,
+   "validation": [
+    [
+     0,
+     8.342859934893964
+    ],
+    [
+     50,
+     5.792009912718904
+    ],
+    [
+     100,
+     5.007265977637291
+    ],
+    [
+     150,
+     4.643301361607988
+    ],
+    [
+     200,
+     4.412385345209286
+    ],
+    [
+     250,
+     4.267732125154117
+    ],
+    [
+     300,
+     4.177283022570629
+    ],
+    [
+     350,
+     4.118892627747695
+    ],
+    [
+     400,
+     4.087944678260114
+    ]
+   ]
+  },
+  "bf16": {
+   "seconds": 354.9,
+   "tokens_per_second": 9234,
+   "final_train_loss": 3.8764814688789215,
+   "validation": [
+    [
+     0,
+     8.342886109512461
+    ],
+    [
+     50,
+     5.791996980690823
+    ],
+    [
+     100,
+     5.007324647872904
+    ],
+    [
+     150,
+     4.643194813838172
+    ],
+    [
+     200,
+     4.412440676473059
+    ],
+    [
+     250,
+     4.267447103994909
+    ],
+    [
+     300,
+     4.1772577977238905
+    ],
+    [
+     350,
+     4.118857154300594
+    ],
+    [
+     400,
+     4.087943175605325
+    ]
+   ]
+  },
+  "validation_positions": 70656
+ }
+}

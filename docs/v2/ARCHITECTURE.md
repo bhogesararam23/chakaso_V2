@@ -143,6 +143,12 @@ flowchart LR
     pack --> micro["micro-kernel: 6 x (2 vectors) accumulators,<br/>broadcast-FMA over KC"]
 ```
 
+With `--precision bf16` on a CPU with AMX ([ADR-0059](../decisions/ADR-0059-opt-in-bf16-matrix-multiplies-on-amx.md)),
+`par.rs` sends multiplies of at least 16 x 16 x 32 to `gemm_amx.cpp` instead. B is converted to bfloat16 and
+packed into AMX tiles once, in parallel over column ranges. Each thread then converts its own 32-row blocks of A
+and accumulates a 32 x 32 block of C in four float32 tiles over the whole of K. Attention's internal multiplies
+call `ck_gemm_f32` and stay float32.
+
 The micro-kernel is one source file compiled with different flags (`gemm_avx512.cpp`, `gemm_avx2.cpp`,
 `gemm_generic.cpp`). Its vector width follows from those flags: 16 floats with AVX-512, 8 with AVX2, 4 with SSE2
 or NEON. The beta scaling of C happens in the first K panel, so C is written once per panel instead of being

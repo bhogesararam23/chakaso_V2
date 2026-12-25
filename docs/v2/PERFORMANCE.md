@@ -29,6 +29,48 @@ The raw numbers are in [data/performance-2026-12-25.json](data/performance-2026-
 The first native training run ([first-native-run.md](first-native-run.md)) averaged 7,627 tok/s over 1,000 steps
 at batch 32 with two key/value heads, including evaluation.
 
+## bf16 matrix multiplies on AMX
+
+`--precision bf16` ([ADR-0059](../decisions/ADR-0059-opt-in-bf16-matrix-multiplies-on-amx.md)) runs the larger
+matrix multiplies with bfloat16 inputs and float32 accumulation on the CPU's AMX tiles. These measurements were
+taken in one sitting, so the four training rows are directly comparable. The raw numbers are in
+[data/bf16-2026-12-25.json](data/bf16-2026-12-25.json).
+
+![Training throughput by precision](../assets/charts/training-throughput.svg)
+
+| Training step, batch 32 x 256, 3 runs each | tok/s |
+| --- | --- |
+| Native, float32 | 6,218 to 6,919 |
+| Native, bf16 on AMX | 8,494 to 8,616 |
+| PyTorch 2.16, float32 | 7,703 to 8,385 |
+| PyTorch 2.16, bf16 autocast | 11,191 to 12,660 |
+
+With bf16 the native core trains faster than PyTorch in float32 and slower than PyTorch's own bf16 mode. The
+four-thread GEMMs at the reference shapes run at 527 to 930 GFLOP/s, against 179 to 268 in float32. One thread:
+
+| M x N x K | float32 (avx512) | bf16 (AMX) |
+| --- | ---: | ---: |
+| 512 x 512 x 512 | 78 to 97 | 218 to 291 |
+| 512 x 512 x 512, B transposed | 99 to 105 | 216 to 226 |
+| 2,048 x 4,096 x 256, B transposed | 64 to 71 | 262 to 277 |
+| 256 x 256 x 2,048 | 83 to 85 | 186 to 187 |
+
+Accuracy, from [data/bf16-accuracy-2026-12-25.json](data/bf16-accuracy-2026-12-25.json) and the training comparison
+in ADR-0059:
+
+| | Against PyTorch float32 |
+| --- | --- |
+| One training step, native bf16 | loss difference 1.9e-6; gradient relative error 5.3e-3, cosine 0.999986 |
+| One training step, PyTorch bf16 autocast | loss difference 4.5e-5; gradient relative error 6.6e-3, cosine 0.999978 |
+| 400 training steps, native bf16 against native float32 | held-out loss within 0.00029 nats per token at every evaluation; both ended at 4.08794 |
+
+Two things limited the first version. Every thread chunk converted the whole of B again, and attention's
+small multiplies paid AMX setup on each call, which made attention slower than in float32. B is now packed once
+per multiply, shared by the row chunks, and attention stays float32. Together these took the forward and backward
+pass from 332 ms to 271 ms and the output head's forward multiply from 12 ms to 5 to 7 ms. The slowest bf16
+multiply is now the output head's weight gradient (about 15 ms), because its transposed A is converted on every
+call.
+
 ## GEMM by instruction set
 
 ![Single-thread GEMM throughput of the three builds](../assets/charts/gemm-by-isa.svg)

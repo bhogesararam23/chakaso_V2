@@ -1,0 +1,52 @@
+{
+  "torch": "2.16.0+cpu",
+  "batch": [
+    8,
+    256
+  ],
+  "configuration": {
+    "vocab_size": 4096,
+    "context_length": 256,
+    "d_model": 256,
+    "num_layers": 4,
+    "num_heads": 8,
+    "feedforward_dim": 640,
+    "dropout": 0.0,
+    "tie_embeddings": true,
+    "initialization_std": 0.02,
+    "rope_theta": 10000.0
+  },
+  "reference": "PyTorch float32 loss and gradients",
+  "native_fp32": {
+    "loss": 8.372013092041016,
+    "loss_abs_diff": 0.0,
+    "gradient_relative_l2_error": 7.235234658464667e-07,
+    "gradient_cosine_similarity": 0.9999999999997382,
+    "worst_tensor_relative_l2_error": 1.4274057775764959e-06,
+    "worst_tensor": "blocks.3.attention.key.weight"
+  },
+  "native_bf16_amx": {
+    "loss": 8.372014999389648,
+    "loss_abs_diff": 1.9073486328125e-06,
+    "gradient_relative_l2_error": 0.005316906964574197,
+    "gradient_cosine_similarity": 0.9999858669369428,
+    "worst_tensor_relative_l2_error": 0.008870747871696949,
+    "worst_tensor": "blocks.3.attention.key.weight"
+  },
+  "pytorch_bf16_autocast": {
+    "loss": 8.372057914733887,
+    "loss_abs_diff": 4.482269287109375e-05,
+    "gradient_relative_l2_error": 0.006642957250245013,
+    "gradient_cosine_similarity": 0.9999779456876743,
+    "worst_tensor_relative_l2_error": 0.012280743569135666,
+    "worst_tensor": "blocks.3.attention.key.weight"
+  },
+  "native_bf16_vs_pytorch_bf16": {
+    "loss": 8.372014999389648,
+    "loss_abs_diff": 4.291534423828125e-05,
+    "gradient_relative_l2_error": 0.005953113936189911,
+    "gradient_cosine_similarity": 0.9999823063844913,
+    "worst_tensor_relative_l2_error": 0.011711168102920055,
+    "worst_tensor": "blocks.3.attention.key.weight"
+  }
+}

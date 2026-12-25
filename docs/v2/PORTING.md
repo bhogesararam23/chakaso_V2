@@ -42,6 +42,7 @@ scripts/convert_v1_checkpoint.py   v1 decoder checkpoint (.pt) to a v2 model dir
 | `models/decoding.py`: `TokenSelector`, `truncate_prompt`; the generation loop in `models/nntransformer.py` | `chakaso-core/sample.rs` and `infer.rs` | Implemented. CPython's Mersenne Twister is ported so seeded draws match. |
 | `training/nn_checkpoint.py` (`torch.save` files) | `chakaso-core/checkpoint.rs` (safetensors directory) and `scripts/convert_v1_checkpoint.py` | Implemented for the decoder family |
 | none | `chakaso-core/hardware.rs`: host detection, device catalog, roofline planner; runtime GEMM dispatch in the kernels | Implemented ([hardware-targets.md](hardware-targets.md)) |
+| none (torch's `autocast` plays this role in v1) | `chakaso-kernels/cpp/gemm_amx.cpp` and the AMX path in `par.rs`: opt-in bf16 matrix multiplies | Implemented ([ADR-0059](../decisions/ADR-0059-opt-in-bf16-matrix-multiplies-on-amx.md)) |
 | `training/transformer.py` (learned positions, `nn.TransformerEncoderLayer`) | not ported | Stays in v1. Its records (E2605 to E2607) keep their format and runtime. |
 | `training/model.py`, `tokenizer.py`, `loop.py` (the 984-parameter character model) | not ported | Stays in v1 |
 | corpus manifests, snapshots, catalogue, archive, acquisition | not ported | Stays in Python by decision ([ADR-0057](../decisions/ADR-0057-what-stays-in-python.md)) |

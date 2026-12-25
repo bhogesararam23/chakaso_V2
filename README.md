@@ -39,6 +39,7 @@ tokenizer and parallelism around them are Rust, and Python remains the library a
 | Inference | A fixed pool of 16-token KV-cache blocks, optional int8 storage, grouped-query attention, and v1's sampling rules with CPython's random number generator | Implemented |
 | Model format | A safetensors directory under v1's tensor names, a converter from v1 checkpoints, standard-library readers in Python | Implemented |
 | CPU support | One binary that picks AVX-512, AVX2 or a baseline build of the GEMM at run time, plus host detection | Implemented |
+| bf16 on Intel AMX | Opt-in bfloat16 matrix multiplies with float32 accumulation (`--precision bf16`). Training 1.2 to 1.4 times faster; held-out loss within 0.0003 nats of float32 over 400 steps. | Implemented |
 | Planning | A sourced catalog of 20 GPUs, CPUs, SoCs and memory parts, and a roofline planner over it | Implemented |
 | GPU backends | CUDA first, then HIP for AMD, behind the same C interface | Planned |
 
@@ -86,9 +87,12 @@ before it ran, so it is not an experiment result ([first-native-run.md](docs/v2/
 ![Native speed divided by v1 speed for five workloads](docs/assets/charts/speed-vs-v1.svg)
 
 The Rust tokenizer is 7.5 to 12.5 times faster than v1's Python one, and cached decoding beats PyTorch by 1.1 to
-1.7 times. Training and prefill are still slower than PyTorch, which uses oneDNN and, on this CPU, very likely
-its AMX matrix units. [PERFORMANCE.md](docs/v2/PERFORMANCE.md) has the tables, the profiling history and the
-remaining work.
+1.7 times. In float32, training and prefill are slower than PyTorch, which uses oneDNN. With `--precision bf16`
+on a CPU with AMX, native training overtakes PyTorch's float32 speed. It is still slower than PyTorch's own bf16
+mode, as the next chart shows. [PERFORMANCE.md](docs/v2/PERFORMANCE.md) has the tables, the profiling history and
+the remaining work.
+
+![Training throughput by precision, native and PyTorch](docs/assets/charts/training-throughput.svg)
 
 ![Single-thread GEMM throughput of the three CPU builds](docs/assets/charts/gemm-by-isa.svg)
 
@@ -125,7 +129,7 @@ Models are stored as a `model.safetensors` file plus `vocabulary.json`, which bo
 library read and write. The C++ kernels are single-threaded. Rust decides how work is split across cores, so there
 is one thread pool and results do not depend on the thread count. Every pointer that reaches C++ comes from a bounds-checked Rust
 wrapper. [ARCHITECTURE.md](docs/v2/ARCHITECTURE.md) walks through a training step, a decode step and the cache
-layout, with diagrams. The decisions are recorded in ADR-0054 to ADR-0058.
+layout, with diagrams. The decisions are recorded in ADR-0054 to ADR-0059.
 
 ## Using it from Python
 
@@ -214,7 +218,7 @@ data/                corpora, checkpoints and runs: git-ignored, cited by digest
 | [docs/v2/hardware-memory-plan.md](docs/v2/hardware-memory-plan.md) | SK hynix memory parts and how the cache maps onto them |
 | [README-v1.md](README-v1.md) | The v1 README, unchanged |
 | [MODEL_CARD.md](MODEL_CARD.md) | The released v1 artifact and the release-gate level it earned |
-| [docs/decisions/](docs/decisions/) | Architecture decision records, ADR-0001 to ADR-0058 |
+| [docs/decisions/](docs/decisions/) | Architecture decision records, ADR-0001 to ADR-0059 |
 | [docs/agent/CURRENT_STATE.md](docs/agent/CURRENT_STATE.md) | What exists right now, precisely |
 
 ## Contributing and license

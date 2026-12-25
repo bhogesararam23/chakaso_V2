@@ -5,6 +5,7 @@ Every number on a chart comes from a tracked file, so a chart can be checked aga
 * ``training-curve.svg``   from ``first-native-run-train-log.jsonl`` (the run in docs/v2/first-native-run.md)
 * ``speed-vs-v1.svg``      from ``performance-2026-12-25.json`` (docs/v2/PERFORMANCE.md)
 * ``gemm-by-isa.svg``      from ``performance-2026-12-25.json``
+* ``training-throughput.svg`` from ``bf16-2026-12-25.json`` (float32 and bf16, native and PyTorch, one sitting)
 * ``decode-ceilings.svg``  from ``planner-0.87b-context2048-batch1.json`` (``chakaso-rs kv-plan --json`` output;
   computed bounds, and the chart says so)
 
@@ -126,6 +127,7 @@ def training_curve() -> None:
 
 def speed_vs_v1() -> None:
     perf = json.loads((DATA / "performance-2026-12-25.json").read_text())
+    bf16 = json.loads((DATA / "bf16-2026-12-25.json").read_text())["training_tokens_per_second"]
 
     def span(native: list[float], reference: list[float]) -> tuple[float, float]:
         return min(native) / max(reference), max(native) / min(reference)
@@ -167,15 +169,19 @@ def speed_vs_v1() -> None:
             ),
         ),
         (
-            "Training step",
+            "Training, float32",
             *span(
                 perf["training_tokens_per_second"]["native"],
                 perf["training_tokens_per_second"]["pytorch"],
             ),
         ),
+        (
+            "Training, bf16 on AMX",
+            *span(bf16["native_bf16_amx"], bf16["pytorch_fp32"]),
+        ),
     ]
-    fig, ax = plt.subplots(figsize=(8.4, 3.9))
-    fig.subplots_adjust(left=0.19, right=0.97, top=0.76, bottom=0.16)
+    fig, ax = plt.subplots(figsize=(8.4, 4.3))
+    fig.subplots_adjust(left=0.24, right=0.97, top=0.76, bottom=0.16)
     ax.set_xscale("log")
     ax.axvline(1, color=MUTED, linewidth=1)
     ax.text(1.03, -0.45, "same speed as v1", color=MUTED, fontsize=9, va="center")
@@ -236,6 +242,34 @@ def gemm_by_isa() -> None:
     save(fig, "gemm-by-isa.svg")
 
 
+def training_throughput() -> None:
+    t = json.loads((DATA / "bf16-2026-12-25.json").read_text())["training_tokens_per_second"]
+    rows = [
+        ("Native, float32", t["native_fp32"], BLUE),
+        ("Native, bf16 on AMX", t["native_bf16_amx"], BLUE),
+        ("PyTorch, float32", t["pytorch_fp32"], ORANGE),
+        ("PyTorch, bf16 autocast", t["pytorch_bf16_autocast"], ORANGE),
+    ]
+    fig, ax = plt.subplots(figsize=(8.4, 3.6))
+    fig.subplots_adjust(left=0.25, right=0.97, top=0.72, bottom=0.17)
+    for i, (_name, values, colour) in enumerate(reversed(rows)):
+        low, high = min(values), max(values)
+        ax.plot([low, high], [i, i], color=colour, linewidth=7, solid_capstyle="round")
+        ax.text(high + 250, i, f"{low:,} to {high:,}", va="center", fontsize=9.5, color=TEXT)
+    ax.set_yticks(range(len(rows)), [r[0] for r in reversed(rows)])
+    ax.tick_params(axis="y", length=0, labelcolor=TEXT)
+    ax.grid(axis="y", visible=False)
+    ax.set_xlim(0, 16500)
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.set_xlabel("training tokens per second, batch 32 x 256 (range over 3 runs)")
+    title(
+        fig,
+        "Training throughput by precision, same machine and sitting",
+        "Reference model (3.4M parameters), 4 vCPU Xeon with AMX, 2026-12-25. Blue: native v2. Orange: PyTorch 2.16.",
+    )
+    save(fig, "training-throughput.svg")
+
+
 def decode_ceilings() -> None:
     plan = json.loads((DATA / "planner-0.87b-context2048-batch1.json").read_text())
     rows = [
@@ -284,6 +318,7 @@ def main() -> int:
     training_curve()
     speed_vs_v1()
     gemm_by_isa()
+    training_throughput()
     decode_ceilings()
     for path in sorted(OUT.glob("*.svg")):
         print(f"{path.relative_to(ROOT)}  {path.stat().st_size:,} bytes")

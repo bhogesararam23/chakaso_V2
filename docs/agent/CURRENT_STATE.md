@@ -5,6 +5,10 @@ re-scan, the closure of K-034 and K-035 with [E2635](../../experiments/E2635/rec
 preregistration of [E2636](../../experiments/E2636/record.md). The
 blocks below are dated and kept as the context each result was read in; this first block is the newest.
 
+**Update, 2026-12-25 (fourth pass): bf16 on AMX.** Implemented and measured: opt-in bf16 matrix multiplies on Intel AMX
+([ADR-0059](../decisions/ADR-0059-opt-in-bf16-matrix-multiplies-on-amx.md)). Float32 remains the default and the
+parity bar. The training comparison is one seed and is not an experiment record.
+
 **Update, 2026-12-25 (third pass): documentation.** The front page is now the v2 README (v1's is kept as
 `README-v1.md`). Charts and terminal recordings are generated from committed data and real runs
 ([`../assets/README.md`](../assets/README.md)). No capability changed.
